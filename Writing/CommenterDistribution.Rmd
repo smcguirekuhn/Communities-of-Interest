@@ -1,0 +1,94 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r descriptive-analysis-setup}
+
+# assign table paths ----
+tablesPath <- "../Tables/Colorado"
+commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
+
+```
+
+## Public Comment Data in Colorado
+
+\qquad Public web comment testimony for the 2021-2022 redistricting cycle exists in a variety of formats across as many platforms, and not all states collect enough comment data for statistical inference.
+Many of the states that collect a sufficient sample of public comments, furthermore, do not ask for commenters to provide any information about their home city, their county, their ZIP Code, or otherwise.
+This information provides important context for our evaluation of how well commenters represent the demographic makeup of their communities.
+Of the states asking for geographic identifiers, Colorado has by far the largest sample of commenters, with over 5800 responses collected between March 12th, 2021 and October 11th, 2021.
+A Colorado Open Records Act (CORA) request was filed to collect an initial batch of comment data, and the returned responses were combined with comments collected by a web scraper spanning a web comment archive for Colorado's Independent Redistricting Commission.
+The vast majorty of comment responses include a first and a last name of the commenter as well as their ZIP Code/ZCTA of residence.
+It should be noted that there are no restrictions on the number of comments a single individual can write, so some commenters appear across multiple comments, but identical comments from the same individual are removed.
+
+\qquad Before even determining the substance of the comments, **H1** and **H2** propose that comments may not arise from a representative sample of the public.
+This representation gap may result from several interconnected factors.
+Certain parts of Colorado likely fall along redistricting "fault lines" wherein particularly offensive proposed or existing district boundaries might organically invoke a higher comment density.
+Some communities, furthermore, are inhabited in greater proportions by the types of citizens more likely to participate in the public comment process, particularly older and whiter communities [@Sahn2025].
+Neither phenomenon would signal an uneven influence of interest groups, nor would it signal an uneven association between comment density and the outreach efforts of the state's Independent Redistricting Commission itself.
+Public hearings held by the commission may inspire clusters of commenters to weigh in after hearing about particularly salient presentations, and interest groups may coordinate their activities around the times and locations of hearings as well.
+We therefore turn to several descriptive methods that explore the landscape of participation during the process of collecting public testimony on redistricting.
+
+## Spatial Distribution
+
+\qquad Figure \@ref(fig:colorado-commenter-map) illustrates the distribution of commenters by ZCTA.
+Comment density seems driven at first glance by the presence of some key hot spots.
+The ZCTA with the most comments, in fact, is not from a heavily populated city, but from a predominantly rural and mountainous area in and around the ski resort town of Steamboat Springs.
+Over 200 comments were drafted from this individual ZCTA.
+Several other mountain communities, as well as regions around the Front Range cities of Fort Collins, Broomfield, and Pueblo, are well-represented, while the state's two largest metro areas, Denver and Colorado Springs, have relatively fewer residents participating per capita.
+
+```{r colorado-commenter-map, echo=FALSE, fig.cap="Collected Colorado web comments by ZIP Code with 2022 District boundaries overlaid", fig.align="center", out.height="40%", out.width="60%"}
+
+# display colorado commenter map ----
+knitr::include_graphics(path = "../Figures/Colorado/COCommenterMap.png")
+
+```
+
+\qquad Table \@ref(tab:comment-density-model-table) displays the results of two modeling approaches using ZCTA units of analysis.
+Each makes use of logged comment counts as the dependent variable.
+Independent variables consist of population totals, proportions of white residents, and proportions of the population over 65 years of age as collected by the 2020 US Census as well as 4-level simplification of Rural/Urban Commuting Area (RUCA) codes for each ZCTA as computed by the US Department of Agriculture and returned by the `rurality` package in R [@rurality].
+An indicator variable is also added for the presence of a redistricting hearing in each ZCTA at any point in the testimony collection process.
+The first model, a spatial error model, assumes spatially-distributed sources of confounding error across ZCTAs, while the second, a spatial lag model, assumes a contagion effect by which comment counts in one ZCTA spill over and influence counts of adjacent areas.
+Both models make use of a queen contiguity weights matrix.
+
+\qquad In both models, logged population, the presence of a redistricting hearing, the proportion of the population that is white, and the proportion of the population that is over 65 all have statistically significant and substantively meaningful associations with logged comment density.
+Taken together, moving from the minimum to the maximum observed value of ZCTA proportions of white residents and residents over 65, along with adding a redistricting hearing, results in over 4 additional predicted comments while holding all else equal, including adjacent ZCTA weights, according to the spatial error model.
+Encouragingly, however, overall ZCTA population remains the dominant force in determining comment density.
+Moving from the 25th percentile to the 75th percentile ZCTA by population corresponds to an expected difference of over 18 comments according to the spatial error model.
+Relative to the reference category of metropolitan areas, none of the RUCA code categories (micropolitan areas, small town areas, or rural areas) have statistically significant or substantively large associations with comment count, suggesting that, all else equal, comment densities do not necessarily depend on a ZCTA's placement along the rural to urban continuum.
+
+```{r comment-density-model-table}
+
+# import comment density model table ----
+readRDS(file = file.path(tablesPath, commentDensityModelTableFilename)) |>
+  knitr::kable(
+    caption = "Spatial error and spatial lag models of logged comment density based on 
+    ZCTA compositional factors and the presence of a public redistricting hearing during the 
+    testimony collection process"
+  ) |>
+  kableExtra::kable_styling(latex_options = "HOLD_position") |>
+  kableExtra::row_spec(row = 0, bold = TRUE)
+
+```
+
+## Racial Distribution
+
+\qquad Given an uneven spatial distribution, how well do commenters represent their respective communities?
+Under the relative anonymity afforded from platform used by the Colorado IRC, one of the few tools available for estimating commenter identity comes from the `wru` package in R (and its complement for ZCTAs, `zipWRUext2`), which uses local contextual demographics based on Census data and a provided surname to estimate a posterior distribution of racial probabilities [@wru; @zipWRUext2].
+For each commenter, surnames were formatted using the `humaniformat` package [@humaniformat], and 1000 simulated draws for each set of posterior probabilities were compared to 1000 draws from Census-based racial distributions for the corresponding ZCTA.
+This approach estimates aggregate divergence between commenter racial estimates and the racial distributions of the communities they're commenting from.
+
+\qquad Figure \@ref(fig:zcta-racial-sampling) depicts the sampling distribution of commenter counts by race with and without the added surname context.
+Names estimated to belong to white commenters, perhaps unsurprisingly, are overrepresented, even when sampling from an already unrepresentative spatial distribution of comments.
+However, names estimated to belong to black commenters are also overrepresented.
+Names estimated to belong to other racial groups are correspondingly underrepresented, an important finding especially given the emphasis Colorado's IRC placed on Hispanic representation in the newly-minted 8th congressional district [@Subia2024].
+Corroborating previous studies of the public commenting process [@Sahn2025], we find evidence that local contextual factors like community demographics and the presence of a redistricting hearing, as well as differences in the types of community members that tend to comment, drift redistricting testimony away from a representative sample of public opinion.
+This gap between public opinion and public comment participation perhaps serves as a mechanism by which redistricting policy incongruence arises, provided the boundary-drawers are synthesizing and responding to these submitted opinions in the first place.
+
+```{r zcta-racial-sampling, echo=FALSE, fig.cap="Sampling from posterior racial probability estimates based on commenter surname and ZCTA for all Colorado comments", fig.align="center", out.height="50%", out.width="70%"}
+
+# display zcta racial sampling figure ----
+knitr::include_graphics(path = "../Figures/Colorado/ZCTARacialSampling.png")
+
+```

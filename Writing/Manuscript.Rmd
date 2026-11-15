@@ -21,12 +21,22 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 ```
 
 \newpage
-# Data and Methods
+# Commenter Distribution
 
-```{r child = 'Data.Rmd'}
+```{r child = 'CommenterDistribution.Rmd'}
 ```
 
-# Results
+\newpage
+# Comment Annotation
+
+```{r child = 'CommentAnnotation.Rmd'}
+```
+
+# Latent Communities of Interest
+
+# Request Congruence
+
+# Congruence Across States (forthcoming)
 
 # Discussion
 
