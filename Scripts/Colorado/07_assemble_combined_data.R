@@ -22,12 +22,19 @@ list.files(path = "./Functions", full.names = TRUE) |> purrr::walk(.f = source)
 # assign import and export destinations ----
 dataPath <- "./Data/Colorado/"
 coWebCommentsFilename <- "COWebComments.rds"
+coHearingLocationsFilename <- "COHearingLocations.csv"
 coWebCommentRequestsFilename <- "COWebCommentRequests.rds"
 coWebCommentLocationsMatchedFilename <- "COWebCommentLocationsMatched.rds"
 coWebCommenterInfoFilename <- "COWebCommenterInfo.rds"
+coZCTAsFilename <- "COZCTAs.rds"
+coWebCommentRequestCongruenceFilename <- "COWebCommentRequestCongruence.rds"
 
 # import colorado web comments ----
 coWebComments <- readRDS(file = file.path(dataPath, coWebCommentsFilename))
+
+## import hearing locations ----
+coHearingLocations <- read.csv(file = file.path(dataPath, coHearingLocationsFilename)) |>
+  dplyr::mutate(ZIP = as.character(ZIP))
 
 # import colorado web comment requests ----
 coWebCommentRequests <- readRDS(file = file.path(dataPath, coWebCommentRequestsFilename))
@@ -45,6 +52,7 @@ coZCTABoundaries <- tigris::zctas(state = "CO", year = 2010)
 coZCTADemographics <- wru::get_census_data(
   key = Sys.getenv("CENSUS_API_KEY"),
   states = "CO",
+  age = TRUE,
   census.geo = "zcta",
   year = "2020"
 ) |>
@@ -52,22 +60,43 @@ coZCTADemographics <- wru::get_census_data(
   purrr::pluck("zcta") |>
   dplyr::rowwise() |>
   dplyr::mutate(
-    `Proportion White` = P12I_001N/sum(dplyr::c_across(dplyr::starts_with("P12"))),
-    `Proportion Black` = P12J_001N/sum(dplyr::c_across(dplyr::starts_with("P12"))),
-    `Proportion Hispanic` = P12H_001N/sum(dplyr::c_across(dplyr::starts_with("P12"))),
-    `Proportion Asian` = P12L_001N/sum(dplyr::c_across(dplyr::starts_with("P12"))),
-    `Proportion Other` = (P12K_001N + P12M_001N + P12N_001N + P12O_001N)/sum(dplyr::c_across(dplyr::starts_with("P12"))),
-    `Total Population` = sum(dplyr::c_across(dplyr::starts_with("P12")))
+    `Proportion Over 65` = sum(dplyr::c_across(dplyr::ends_with(match = paste0("0", c(20:25, 44:49), "N"))))/`Total Population`,
+    `Total Population` = sum(dplyr::c_across(dplyr::ends_with("001N"))),
+    `Proportion White` = P12I_001N/`Total Population`,
+    `Proportion Black` = P12J_001N/`Total Population`,
+    `Proportion Hispanic` = P12H_001N/`Total Population`,
+    `Proportion Asian` = P12L_001N/`Total Population`,
+    `Proportion Other` = (P12K_001N + P12M_001N + P12N_001N + P12O_001N)/`Total Population`
   ) |>
   dplyr::filter(`Total Population` > 0) |>
-  dplyr::select(ZIPCode = zcta, dplyr::starts_with("Proportion"), `Total Population`)
+  dplyr::select(ZIPCode = zcta, `Total Population`, dplyr::starts_with("Proportion"))
 
 ## add demographic covariates to zip code boundaries ----
 coZCTAs <- coZCTABoundaries |>
   dplyr::rename(ZIPCode = ZCTA5CE10) |>
   dplyr::left_join(coZCTADemographics, by = "ZIPCode") |>
-  dplyr::mutate(Rurality = rurality::get_ruca(zip = ZIPCode) |> dplyr::pull(primary_ruca)) |>
-  dplyr::select(ZIPCode, dplyr::starts_with("Proportion"), `Total Population`, Rurality)
+  dplyr::mutate(
+    `Hearing Held` = ZIPCode %in% coHearingLocations[["ZIP"]],
+    `Logged Population` = log1p(`Total Population`),
+    Rurality = rurality::get_ruca(zip = ZIPCode) |> dplyr::pull(primary_ruca),
+    `RUCA Code Category` = dplyr::case_when(
+      Rurality %in% c(1:3) ~ "Metropolitan Area",
+      Rurality %in% c(4:6) ~ "Micropolitan Area",
+      Rurality %in% c(7:9) ~ "Small Town Area",
+      Rurality == 10 ~ "Rural Area",
+    ) |> factor(levels = c("Metropolitan Area", "Micropolitan Area", "Small Town Area", "Rural Area"))
+  ) |>
+  dplyr::select(
+    ZIPCode,
+    `Hearing Held`,
+    `Total Population`,
+    `Logged Population`,
+    `RUCA Code Category`,
+    dplyr::starts_with("Proportion")
+  )
+
+## save colorado zcta data ----
+coZCTAs |> saveRDS(file = file.path(dataPath, coZCTAsFilename))
 
 ## format colorado web commenter zip codes ----
 coWebCommenterInfo <- coWebComments |>
@@ -167,9 +196,9 @@ coStatePrecinctMatrix <- as.data.frame(redist::get_plans_matrix(coStatePlans)) |
 
 # evaluate benchmarked congruence for popular requests ----
 coWebCommentRequestCongruence <- coWebCommentRequestsMatched |>
-  dplyr::slice(1:300) |>
+  dplyr::slice(1:500) |>
   dplyr::mutate(
-    `Benchmarked Congruence` = purrr::pmap_dbl(
+    Congruence = purrr::pmap(
       .progress = "Calculating Request Congruence",
       .l = list(Precincts1, Precincts2, Request),
       .f = \(precincts1, precincts2, request) {
@@ -184,12 +213,16 @@ coWebCommentRequestCongruence <- coWebCommentRequestsMatched |>
             groupedPrecincts = groupedPrecincts
           )
           
-          ## calculate benchmarked congruence score ----
-          congruenceScore <- (congruenceMatrix[["Congruence"]][1] - mean(congruenceMatrix[["Congruence"]][-1]))/
-            sd(congruenceMatrix[["Congruence"]][-1])
+          ## calculate combined congruence table ----
+          congruenceTable <- dplyr::tibble(
+            `Raw Congruence` = congruenceMatrix[["Congruence"]][1],
+            `Benchmarked Congruence` = (congruenceMatrix[["Congruence"]][1] - mean(congruenceMatrix[["Congruence"]][-1]))/
+              sd(congruenceMatrix[["Congruence"]][-1]),
+            `Total Population` = groupedPrecincts |> dplyr::pull(Population) |> sum()
+          )
           
-          ## return benchmarked congruence score ----
-          return(congruenceScore)
+          ## return congruence table ----
+          return(congruenceTable)
         } else if (request == "separated") {
           
           ## build separated congruence matrix ----
@@ -199,55 +232,29 @@ coWebCommentRequestCongruence <- coWebCommentRequestsMatched |>
             group2Precincts = precincts2
           )
           
-          ## calculate benchmarked congruence score ----
-          congruenceScore <- (congruenceMatrix[["Congruence"]][1] - mean(congruenceMatrix[["Congruence"]][-1]))/
-            sd(congruenceMatrix[["Congruence"]][-1])
+          ## calculate combined congruence table ----
+          congruenceTable <- dplyr::tibble(
+            `Total Population` = dplyr::bind_rows(precincts1, precincts2) |>
+              dplyr::distinct() |>
+              dplyr::pull(Population) |>
+              sum(),
+            `Raw Congruence` = congruenceMatrix[["Congruence"]][1],
+            `Benchmarked Congruence` = (congruenceMatrix[["Congruence"]][1] - mean(congruenceMatrix[["Congruence"]][-1]))/
+              sd(congruenceMatrix[["Congruence"]][-1])
+          )
           
-          ## return benchmarked congruence score ----
-          return(congruenceScore)
+          ## return congruence table ----
+          return(congruenceTable)
         }
       }
     )
   )
 
+# unnest request congruence data and resolve missing values ----
+coWebCommentRequestCongruence <- coWebCommentRequestCongruence |>
+  tidyr::unnest_wider(col = "Congruence") |>
+  tidyr::replace_na(replace = list(`Benchmarked Congruence` = 0))
+
+# save colorado web comment request congruence data ----
 coWebCommentRequestCongruence |>
-  tidyr::replace_na(replace = list(`Benchmarked Congruence` = 0)) |>
-  ggplot2::ggplot(mapping = ggplot2::aes(x = Commenters, y = `Benchmarked Congruence`)) +
-  ggplot2::geom_point(mapping = ggplot2::aes(color = factor(Request), shape = factor(Request))) +
-  ggplot2::geom_hline(
-    yintercept = qnorm(0.975),
-    linetype = "dashed",
-    color = "#FF0000"
-  ) +
-  ggplot2::geom_hline(
-    yintercept = 0,
-    linetype = "dotted",
-    color = "#000000"
-  ) +
-  ggplot2::geom_hline(
-    yintercept = qnorm(0.025),
-    linetype = "dashed",
-    color = "#FF0000"
-  ) +
-  ggplot2::scale_color_manual(
-    values = c(
-      "kept whole" = "#bcc9d5",
-      "grouped" = "#6e89a3",
-      "separated" = "#384959"
-    )
-  ) +
-  ggplot2::scale_x_log10() +
-  ggplot2::labs(
-    y = "Benchmarked Congruence Z-Scores",
-    title = "Benchmarked Congruence by Request",
-    color = "Request Type",
-    shape = "Request Type"
-  ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
-    plot.title = ggplot2::element_text(
-      hjust = 0.5,
-      face = "bold",
-      size = 14
-    )
-  )
+  saveRDS(file = file.path(dataPath, coWebCommentRequestCongruenceFilename))

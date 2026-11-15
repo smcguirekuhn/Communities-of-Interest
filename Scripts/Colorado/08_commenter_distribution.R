@@ -26,49 +26,38 @@ dataPath <- "./Data/Colorado/"
 figurePath <- "./Figures/Colorado"
 tablesPath <- "./Tables/Colorado"
 coWebCommentsFilename <- "COWebComments.rds"
-coWebCommentRequestsFilename <- "COWebCommentRequests.rds"
+coZCTAsFilename <- "COZCTAs.rds"
 coWebCommenterInfoFilename <- "COWebCommenterInfo.rds"
+coWebCommentRequestsFilename <- "COWebCommentRequests.rds"
+coWebCommentRequestCongruenceFilename <- "COWebCommentRequestCongruence.rds"
 allGroundTruthLocationsFilename <- "./Validation/GroundTruth/AllGroundTruthLocations.rds"
 allGroundTruthRequestsFilename <- "./Validation/GroundTruth/AllGroundTruthRequests.rds"
-requestSummaryTableFilename <- "RequestSummaryTable.rds"
 exampleCommentNetworkFilename <- "ExampleCommentNetwork.png"
 coCommenterMapFilename <- "COCommenterMap.png"
 zctaRacialSamplingFilename <- "ZCTARacialSampling.png"
+commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
+requestSummaryTableFilename <- "RequestSummaryTable.rds"
 
 # import colorado web comments ----
 coWebComments <- readRDS(file = file.path(dataPath, coWebCommentsFilename))
 
+# import colorado web commenter info ----
+coWebCommenterInfo <- readRDS(file = file.path(dataPath, coWebCommenterInfoFilename))
+
+# import colorado zcta data ----
+coZCTAs <- readRDS(file = file.path(dataPath, coZCTAsFilename))
+
 # import colorado web comment requests ----
 coWebCommentRequests <- readRDS(file = file.path(dataPath, coWebCommentRequestsFilename))
+
+# import colorado web comment request congruence ----
+coWebCommentRequestCongruence <- readRDS(file = file.path(dataPath, coWebCommentRequestCongruenceFilename))
 
 # import all ground truth locations ----
 allGroundTruthLocations <- readRDS(file = file.path(allGroundTruthLocationsFilename))
 
 # import all ground truth requests ----
 allGroundTruthRequests <- readRDS(file = file.path(allGroundTruthRequestsFilename))
-
-# descriptive table of requests ----
-
-## summarize pairwise requests ----
-coRequestSummary <- coWebCommentRequests |>
-  dplyr::group_by(Location1, Location2, Request) |>
-  dplyr::summarise(Commenters = dplyr::n()) |>
-  dplyr::ungroup() |>
-  dplyr::arrange(dplyr::desc(Commenters)) |>
-  dplyr::slice_head(n = 20) |>
-  dplyr::mutate(
-    Location1 = Location1 |> stringr::str_remove("\\s*\\([^)]+\\)$"),
-    Location2 = Location2 |> stringr::str_remove("\\s*\\([^)]+\\)$"),
-    Request = dplyr::case_when(
-      Request == "kept whole" ~ paste(Location1, Request),
-      Request == "grouped" ~ paste(Location1, Request, "with", Location2),
-      Request == "separated" ~ paste(Location1, Request, "from", Location2)
-    )
-  ) |>
-  dplyr::select(Request, Commenters)
-
-# save request summary ----
-coRequestSummary |> saveRDS(file = file.path(tablesPath, requestSummaryTableFilename))
 
 
 # example comment network ----
@@ -177,7 +166,8 @@ coWebCommentCounts <- coWebCommenterInfo |>
 ## add comment counts to zip code boundaries ----
 coZCTAs <- coZCTAs |>
   dplyr::left_join(coWebCommentCounts, by = "ZIPCode") |>
-  tidyr::replace_na(replace = list(Comments = 0))
+  tidyr::replace_na(replace = list(Comments = 0)) |>
+  dplyr::mutate(`Logged Comments` = log1p(Comments))
 
 
 # colorado comment density map ----
@@ -229,6 +219,122 @@ ggplot2::ggsave(
 )
 
 
+# spatial modeling by zcta ----
+
+## create matrix of neighbor weights ----
+neighborWeights <- spdep::nb2listw(
+  neighbours = spdep::poly2nb(pl = coZCTAs, queen = TRUE),
+  style = "W",
+  zero.policy = TRUE
+)
+
+## fit full spatial error model ----
+spatialErrorModel <- spatialreg::errorsarlm(
+  formula = `Logged Comments` ~
+    `Logged Population` +
+    `Hearing Held` +
+    `Proportion White` +
+    `Proportion Over 65` +
+    `RUCA Code Category`,
+  data = coZCTAs,
+  listw = neighborWeights,
+  zero.policy = TRUE
+)
+
+## show spatial error model summary ----
+summary(spatialErrorModel, Nagelkerke = TRUE)
+
+## calculate marginal effect of logged population on comment density ----
+spatialErrorModel$coefficients["`Logged Population`"]*
+  (summary(coZCTAs$`Logged Population`)[5] - summary(coZCTAs$`Logged Population`)[2]) |>
+  expm1()
+
+## calculate combined effect of age, race, and hearing presence on comment density ----
+(spatialErrorModel$coefficients["`Proportion Over 65`"]*(summary(coZCTAs$`Proportion Over 65`)[5] - summary(coZCTAs$`Proportion Over 65`)[2])) +
+  (spatialErrorModel$coefficients["`Proportion White`"]*(summary(coZCTAs$`Proportion White`)[5] - summary(coZCTAs$`Proportion White`)[2])) +
+  spatialErrorModel$coefficients["`Hearing Held`TRUE"] |>
+  expm1()
+
+## fit full spatial lag model ----
+spatialLagModel <- spatialreg::lagsarlm(
+  formula = `Logged Comments` ~
+    `Logged Population` +
+    `Hearing Held` +
+    `Proportion White` +
+    `Proportion Over 65` +
+    `RUCA Code Category`,
+  data = coZCTAs,
+  listw = neighborWeights,
+  zero.policy = TRUE
+)
+
+## show spatial error model summary ----
+summary(spatialLagModel, Nagelkerke = TRUE)
+
+## save model summary ----
+modelsummary::modelsummary(
+  models = list(
+    `Spatial Error Model` = spatialErrorModel,
+    `Spatial Lag Model` = spatialLagModel
+  ),
+  stars = TRUE,
+  estimate = "{estimate}{stars} ({std.error})",
+  statistic = NULL,
+  coef_map = c(
+    "`Logged Population`" = "Logged Population",
+    "Logged Population" = "Logged Population",
+    "`Hearing Held`TRUE" = "Hearing Held",
+    "Hearing HeldTRUE" = "Hearing Held",
+    "`Proportion White`" = "Proportion White",
+    "Proportion White" = "Proportion White",
+    "`Proportion Over 65`" = "Proportion Over 65",
+    "Proportion Over 65" = "Proportion Over 65",
+    "`RUCA Code Category`Micropolitan Area" = "Rurality: Micropolitan ZCTA",
+    "RUCA Code CategoryMicropolitan Area" = "Rurality: Micropolitan ZCTA",
+    "`RUCA Code Category`Small Town Area" = "Rurality: Small Town ZCTA",
+    "RUCA Code CategorySmall Town Area" = "Rurality: Small Town ZCTA",
+    "`RUCA Code Category`Rural Area" = "Rurality: Rural ZCTA",
+    "RUCA Code CategoryRural Area" = "Rurality: Rural ZCTA",
+    "lambda" = "lambda",
+    "rho" = "rho"
+  ),
+  gof_function = calculateGOFMetrics,
+  gof_map = c("Pseudo R²", "AIC", "BIC", "Log-Likelihood"),
+  output = "data.frame"
+) |>
+  dplyr::select(-c(part, statistic)) |>
+  dplyr::rename(Term = term) |>
+  saveRDS(file = file.path(tablesPath, commentDensityModelTableFilename))
+
+## check figure of spatial error residuals ----
+coZCTAs |>
+  tidyr::drop_na() |>
+  dplyr::mutate(Residual = stats::residuals(spatialErrorModel)) |>
+  ggplot2::ggplot() +
+  ggplot2::geom_sf(mapping = ggplot2::aes(fill = Residual), color = NA) +
+  ggplot2::scale_fill_gradient(low = "#FFFFFF", high = "#405149") +
+  ggplot2::labs(
+    title = "Residuals of Colorado Spatial Error Model of Comment Density",
+    fill = "Residual",
+    x = "Longitude",
+    y = "Latitude"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.title = ggplot2::element_text(hjust = 0.5),
+    legend.title.position = "top",
+    legend.justification = "center",
+    legend.key.width = ggplot2::unit(0.1, "npc"),
+    plot.title = ggplot2::element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 14
+    )
+  )
+
+
 # zcta racial sampling figure ----
 
 ## set random seed ----
@@ -236,6 +342,7 @@ set.seed(seed = 1998)
 
 ## simulate 1000 draws from racial probability distributions ----
 coWebCommenterRaceSimulations <- coWebCommenterInfo |>
+  dplyr::select(-`Proportion Over 65`) |>
   dplyr::rowwise() |>
   dplyr::mutate(
     `Simulated Race` = list(
@@ -311,7 +418,7 @@ zctaRacialSamplingFigure <- coWebCommenterRaceSimulations |>
     )
   )
 
-## save example comment network ----
+## save zcta racial sampling figure ----
 ggplot2::ggsave(
   filename = file.path(figurePath, zctaRacialSamplingFilename),
   plot = zctaRacialSamplingFigure,
@@ -322,51 +429,78 @@ ggplot2::ggsave(
 )
 
 
-# spatial modeling by zcta ----
+# descriptive table of requests ----
 
-## import hearing locations ----
-hearingLocations <- read.csv(file = file.path(dataPath, "RedistrictingHearingLocations.csv")) |>
-  dplyr::mutate(ZIP = as.character(ZIP))
-
-## format relevant variables for modeling ----
-coZCTAs <- coZCTAs |>
+## summarize pairwise requests ----
+coRequestSummary <- coWebCommentRequests |>
+  dplyr::group_by(Location1, Location2, Request) |>
+  dplyr::summarise(Commenters = dplyr::n()) |>
+  dplyr::ungroup() |>
+  dplyr::arrange(dplyr::desc(Commenters)) |>
+  dplyr::slice_head(n = 20) |>
   dplyr::mutate(
-    `Logged Population` = log1p(`Total Population`),
-    `Percent White` = 100*`Proportion White`,
-    `RUCA Code Category` = dplyr::case_when(
-      Rurality %in% c(1:3) ~ "Metropolitan Area",
-      Rurality %in% c(4:6) ~ "Micropolitan Area",
-      Rurality %in% c(7:9) ~ "Small Town Area",
-      Rurality == 10 ~ "Rural Area",
-    ) |> factor(levels = c("Metropolitan Area", "Micropolitan Area", "Small Town Area", "Rural Area")),
-    `Hearing Held` = ZIPCode %in% hearingLocations[["ZIP"]]
+    Location1 = Location1 |> stringr::str_remove("\\s*\\([^)]+\\)$"),
+    Location2 = Location2 |> stringr::str_remove("\\s*\\([^)]+\\)$"),
+    Request = dplyr::case_when(
+      Request == "kept whole" ~ paste(Location1, Request),
+      Request == "grouped" ~ paste(Location1, Request, "with", Location2),
+      Request == "separated" ~ paste(Location1, Request, "from", Location2)
+    )
+  ) |>
+  dplyr::select(Request, Commenters)
+
+# save request summary ----
+coRequestSummary |> saveRDS(file = file.path(tablesPath, requestSummaryTableFilename))
+
+
+# request congruence modeling ----
+
+## request congruence scatterplot ----
+coWebCommentRequestCongruence |>  
+  ggplot2::ggplot(mapping = ggplot2::aes(x = Commenters, y = `Raw Congruence`)) +
+  ggplot2::geom_point(
+    mapping = ggplot2::aes(
+      color = factor(Request),
+      shape = factor(Request),
+      size = `Total Population`
+    ),
+    alpha = 0.6
+  ) +
+  ggplot2::geom_hline(
+    yintercept = qnorm(0.975),
+    linetype = "dashed",
+    color = "#FF0000"
+  ) +
+  ggplot2::geom_hline(
+    yintercept = 0,
+    linetype = "dotted",
+    color = "#000000"
+  ) +
+  ggplot2::geom_hline(
+    yintercept = qnorm(0.025),
+    linetype = "dashed",
+    color = "#FF0000"
+  ) +
+  ggplot2::scale_color_manual(
+    values = c(
+      "kept whole" = "#bcc9d5",
+      "grouped" = "#6e89a3",
+      "separated" = "#384959"
+    )
+  ) +
+  ggplot2::scale_size_continuous(range = c(0.5, 5)) +
+  ggplot2::scale_x_log10() +
+  ggplot2::labs(
+    y = "Benchmarked Congruence Z-Scores",
+    title = "Benchmarked Congruence by Request",
+    color = "Request Type",
+    shape = "Request Type"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    plot.title = ggplot2::element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 14
+    )
   )
-
-## create matrix of neighbor weights ----
-neighborWeights <- spdep::nb2listw(
-  neighbours = spdep::poly2nb(pl = coZCTAs, queen = TRUE),
-  style = "W",
-  zero.policy = TRUE
-)
-
-## fit full spatial error model ----
-spatialErrorModel <- spatialreg::errorsarlm(
-  formula = Comments ~ `Logged Population` + `Percent White` + `RUCA Code Category` + `Hearing Held`,
-  data = coZCTAs,
-  listw = neighborWeights,
-  zero.policy = TRUE
-)
-
-## show spatial error model summary ----
-summary(spatialErrorModel, Nagelkerke = TRUE)
-
-## fit full spatial lag model ----
-spatialLagModel <- spatialreg::lagsarlm(
-  formula = Comments ~ `Logged Population` + `Percent White` + `RUCA Code Category` + `Hearing Held`,
-  data = coZCTAs,
-  listw = neighborWeights,
-  zero.policy = TRUE
-)
-
-## show spatial error model summary ----
-summary(spatialLagModel, Nagelkerke = TRUE)
