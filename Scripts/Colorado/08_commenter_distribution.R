@@ -429,30 +429,6 @@ ggplot2::ggsave(
 )
 
 
-# descriptive table of requests ----
-
-## summarize pairwise requests ----
-coRequestSummary <- coWebCommentRequests |>
-  dplyr::group_by(Location1, Location2, Request) |>
-  dplyr::summarise(Commenters = dplyr::n()) |>
-  dplyr::ungroup() |>
-  dplyr::arrange(dplyr::desc(Commenters)) |>
-  dplyr::slice_head(n = 20) |>
-  dplyr::mutate(
-    Location1 = Location1 |> stringr::str_remove("\\s*\\([^)]+\\)$"),
-    Location2 = Location2 |> stringr::str_remove("\\s*\\([^)]+\\)$"),
-    Request = dplyr::case_when(
-      Request == "kept whole" ~ paste(Location1, Request),
-      Request == "grouped" ~ paste(Location1, Request, "with", Location2),
-      Request == "separated" ~ paste(Location1, Request, "from", Location2)
-    )
-  ) |>
-  dplyr::select(Request, Commenters)
-
-# save request summary ----
-coRequestSummary |> saveRDS(file = file.path(tablesPath, requestSummaryTableFilename))
-
-
 # request congruence modeling ----
 
 ## request congruence scatterplot ----

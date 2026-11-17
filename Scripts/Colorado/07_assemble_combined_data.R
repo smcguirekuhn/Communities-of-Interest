@@ -196,7 +196,6 @@ coStatePrecinctMatrix <- as.data.frame(redist::get_plans_matrix(coStatePlans)) |
 
 # evaluate benchmarked congruence for popular requests ----
 coWebCommentRequestCongruence <- coWebCommentRequestsMatched |>
-  dplyr::slice(1:500) |>
   dplyr::mutate(
     Congruence = purrr::pmap(
       .progress = "Calculating Request Congruence",
