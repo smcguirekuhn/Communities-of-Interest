@@ -6,11 +6,12 @@ output:
 
 ## Annotating Public Web Comments
 
-\qquad Comment lengths range from a measly 4 characters to 32,464 characters, a veritable publication in of itself.
+\qquad With the distribution of commenters now addressed, we now turn to an analysis of the content of the comments.
+Comment lengths range from a measly 4 characters to 32,464 characters, a veritable publication in of itself.
 Commenters weighed in about any number of redistricting concerns, many of which did not correspond to a request about any specific geographic configuration.
 One Coloradoan comments two words, "Simply Hogwash", in July of 2021, while many others referenced an attached map or letter, and others still commented on issues like district competitiveness or incumbency protection.
-These comments do not lend much to measurements of congruence with any empirical map, but thankfully, the majority of comments make requests regarding communities of interest, usually referencing specific locations throughout the state.
-The comment below, submitted in late August of 2021, reflects several of the nuanced geographic configurations that commenters discuss, including requesting that locations be kept whole, grouped together, or separated from other locations.
+These comments do not lend much to measurements of congruence with any empirical map, but thankfully, the majority of comments make requests regarding communities of interest, usually referencing specific locations throughout the state, corroborating the findings of Miller and Grofman regarding the percentage of "feasible" comments [-@MillerGrofman2018].
+The exemplary comment below, submitted in late August of 2021, reflects several of the nuanced geographic configurations that commenters discuss, including requesting that locations be kept whole, grouped together, or separated from other locations.
 
 \begin{singlespace}
 \begin{quote}
@@ -54,6 +55,8 @@ The package enables the integration of engineered prompts with a complex output 
 LLM annotations were compared against a ground truth set of 50 comments for Colorado that was annotated by the researchers, as well as a ground truth set for every other state in the cross-state analysis, in order to refine precision, recall, and overall accuracy.
 Details about prompting language and validation tests can be found in Appendix \@ref(ellmer-pipeline).
 
+## Aggregated Commenter Requests
+
 \qquad Across 4095 comments pertaining to communities of interest in Colorado, our location extraction process returned over 2000 unique locations and over 24,000 mentions overall.
 Request extraction returned almost 50,000 total requests, with almost 20,000 being unique.
 Many pairwise or single location requests were made by hundreds of commenters.
@@ -71,5 +74,29 @@ readRDS(file = file.path(tablePath, requestSummaryTableFilename)) |>
     caption = "Popular requests made by Colorado commenters"
   ) |>
   kableExtra::kable_styling(latex_options = "HOLD_position")
+
+```
+
+\qquad Figures \@ref(fig:zcta-concentration-figure) and \@ref(fig:week-concentration-figure) provide evidence that commenters make bundled requests across similar communities at similar times.
+The ZCTAs that commenters report, as well as the weeks during which they submitted comments, were randomly permuted 100 times while keeping comment IDs constant.
+For all requests made by at least 10 commenters, the probability that two randomly-selected commenters for a given request share the same ZCTA was calculated for the observed commenter traits and each permutation along with the probability that two commenters submitted their comments in the same week.
+Permutation testing maintains the dependency structure of the requests while allowing commenter traits to vary, enabling inferences about the observed concentration of commenters given the posterior distribution of permuted samples.
+This posterior distribution varies by request popularity, so the figures show a pair of boxplots for each popularity quintile, one showing the distribution of concentrations among the permutations and the other showing the distribution of observed concentrations.
+
+\qquad As requests become increasingly popular, the observed concentration of commenters across ZCTAs and weeks increasingly exceeds expected values from the permutation draws, meaning that the popularity of these requests is being driven by localized bundles of comments.
+Outreach efforts and the work of organized interests may both be playing a role in producing these bundles, and as seen previously, comment density is at least somewhat associated with the presence of a redistricting hearing in a given ZCTA.
+These concentrated requests may also serve as a signal of salience to Colorado's IRC.
+
+```{r zcta-concentration-figure, echo=FALSE, fig.cap="Concentration of commenters by ZCTA for requests made by 10 or more commenters compared to corresponding concentrations from 100 permutations of commenter ZCTAs. Boxplots describe the distribution across unique requests of the probability that two randomly selected commenters will share the same ZCTA.", fig.align="center", out.width="90%"}
+
+# display zcta concentration figure ----
+knitr::include_graphics(path = "../Figures/Colorado/ZCTAConcentrationFigure.png")
+
+```
+
+```{r week-concentration-figure, echo=FALSE, fig.cap="Concentration of commenters by week for requests made by 10 or more commenters compared to corresponding concentrations from 100 permutations of commenter submission weeks. Boxplots describe the distribution across unique requests of the probability that two randomly selected commenters submitted a comment in the same week.", fig.align="center", out.width="90%"}
+
+# display week concentration figure ----
+knitr::include_graphics(path = "../Figures/Colorado/WeekConcentrationFigure.png")
 
 ```

@@ -15,36 +15,39 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 ```
 
 \newpage
-# Introduction
+# Introduction (forthcoming)
 
-```{r child = 'Theory.Rmd'}
+```{r child = '01_background.Rmd'}
 ```
 
 \newpage
 # Commenter Distribution
 
-```{r child = 'CommenterDistribution.Rmd'}
+```{r child = '02_commenter_analysis.Rmd'}
 ```
 
 \newpage
-# Comment Annotation
+# Commenter Requests
 
-```{r child = 'CommentAnnotation.Rmd'}
+```{r child = '03_request_analysis.Rmd'}
 ```
 
-# Latent Communities of Interest
-
-# Request Congruence
+\newpage
+# Request Congruence (forthcoming)
 
 # Congruence Across States (forthcoming)
 
-# Discussion
+# Discussion (forthcoming)
 
 \newpage
 # Appendix
 
-```{r child = 'EllmerPipeline.Rmd'}
+```{r child = 'a1_ellmer_pipeline.Rmd'}
 ```
+
+## Appendix B: Comment Request Extraction with Ellmer (forthcoming)
+
+## Appendix C: Location Matching Procedure (forthcoming)
 
 \newpage
 # References
