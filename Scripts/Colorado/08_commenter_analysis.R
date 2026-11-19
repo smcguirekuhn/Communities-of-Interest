@@ -1,5 +1,5 @@
 
-# Script 08: Create Descriptive Figures from Colorado Web Comments
+# Script 08: Analyze Commenter Distribution for Colorado
 
 # reset global environment ----
 rm(list = ls())
@@ -36,7 +36,6 @@ exampleCommentNetworkFilename <- "ExampleCommentNetwork.png"
 coCommenterMapFilename <- "COCommenterMap.png"
 zctaRacialSamplingFilename <- "ZCTARacialSampling.png"
 commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
-requestSummaryTableFilename <- "RequestSummaryTable.rds"
 
 # import colorado web comments ----
 coWebComments <- readRDS(file = file.path(dataPath, coWebCommentsFilename))
@@ -427,56 +426,3 @@ ggplot2::ggsave(
   units = "in", 
   dpi = 600
 )
-
-
-# request congruence modeling ----
-
-## request congruence scatterplot ----
-coWebCommentRequestCongruence |>  
-  ggplot2::ggplot(mapping = ggplot2::aes(x = Commenters, y = `Raw Congruence`)) +
-  ggplot2::geom_point(
-    mapping = ggplot2::aes(
-      color = factor(Request),
-      shape = factor(Request),
-      size = `Total Population`
-    ),
-    alpha = 0.6
-  ) +
-  ggplot2::geom_hline(
-    yintercept = qnorm(0.975),
-    linetype = "dashed",
-    color = "#FF0000"
-  ) +
-  ggplot2::geom_hline(
-    yintercept = 0,
-    linetype = "dotted",
-    color = "#000000"
-  ) +
-  ggplot2::geom_hline(
-    yintercept = qnorm(0.025),
-    linetype = "dashed",
-    color = "#FF0000"
-  ) +
-  ggplot2::scale_color_manual(
-    values = c(
-      "kept whole" = "#bcc9d5",
-      "grouped" = "#6e89a3",
-      "separated" = "#384959"
-    )
-  ) +
-  ggplot2::scale_size_continuous(range = c(0.5, 5)) +
-  ggplot2::scale_x_log10() +
-  ggplot2::labs(
-    y = "Benchmarked Congruence Z-Scores",
-    title = "Benchmarked Congruence by Request",
-    color = "Request Type",
-    shape = "Request Type"
-  ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
-    plot.title = ggplot2::element_text(
-      hjust = 0.5,
-      face = "bold",
-      size = 14
-    )
-  )
