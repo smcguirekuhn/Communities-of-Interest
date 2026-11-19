@@ -63,19 +63,29 @@ Many pairwise or single location requests were made by hundreds of commenters.
 Table \@ref(tab:request-summary-table) summarizes the 20 most popular extracted requests.
 In Colorado, commenters seem to have emphasized the distinction of large regions of the state as well as key towns in Northern Colorado like Fort Collins and Boulder.
 
+\begingroup
+\renewcommand{\arraystretch}{0.5}
+
 ```{r request-summary-table}
 
 # import request summary table ----
 tablePath <- "../Tables/Colorado"
 requestSummaryTableFilename <- "RequestSummaryTable.rds"
 readRDS(file = file.path(tablePath, requestSummaryTableFilename)) |>
-  knitr::kable(
+  kableExtra::kbl(
     digits = 3,
-    caption = "Popular requests made by Colorado commenters"
+    booktabs = TRUE,
+    linesep = "",
+    caption = "Popular extracted requests by commenter counts"
   ) |>
-  kableExtra::kable_styling(latex_options = "HOLD_position")
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  )
 
 ```
+
+\endgroup
 
 \qquad Figures \@ref(fig:zcta-concentration-figure) and \@ref(fig:week-concentration-figure) provide evidence that commenters make bundled requests across similar communities at similar times.
 The ZCTAs that commenters report, as well as the weeks during which they submitted comments, were randomly permuted 100 times while keeping comment IDs constant.
@@ -98,5 +108,83 @@ knitr::include_graphics(path = "../Figures/Colorado/ZCTAConcentrationFigure.png"
 
 # display week concentration figure ----
 knitr::include_graphics(path = "../Figures/Colorado/WeekConcentrationFigure.png")
+
+```
+
+\qquad We then assigned voting precincts to free-text requests in order to aggregate geographic configurations onto the same units used by Colorado's IRC during redistricting.
+A string matching procedure was constructed to pair location names with the boundaries of Census-designated places, towns, cities, counties, school districts, and vernacular regions (i.e. "Western Slope").
+Besides vernacular region boundaries, these boundaries were assigned using the `tigris` package in R [@tigris].
+Vernacular regions were defined based on prompting through `ellmer` and structured data returns from the same Mistral AI model used for location and request extraction.
+For each region, 10 iterations of the same prompt were compiled asking for the counties belonging that region, and each county was weighted based on the number of times it was returned across the 10 iterations.
+For every location type, mentioned subareas of that location (i.e. "Northern", "Rural", or "Unincorporated") were identified based on a series of fuzzy assignment rules which, along with other details about the matching procedure, can be found in Appendix \@ref(matching-procedure).
+With boundaries assigned to each location, corresponding precincts were identified using the `geomander` package [@geomander].
+Matching yielded over 10,000 unique requests with paired precincts, including the vast majority of the most popular requests.
+
+## Assembling a Precinct to Precinct Network
+
+\qquad With precinct matches assigned, each request can be expanded into sets of precincts that a commenter has advocated be either grouped or separated, in other words their localized, granular policy opinion on redistricting.
+For each type of request, we therefore assembled a network of precinct to precinct co-occurrences, yielding symmetric matrices for "kept whole", "grouped" and "separated" precincts.
+The union of these networks are, in essence, the combined networks for each commenter resembling the example from Figure \@ref(fig:example-comment-network), only expanded out to dense precinct associations.
+Descriptive statistics on each network can therefore yield valuable insights about the aggregate nature of redistricting opinion in Colorado, collected from thousands of commenters.
+
+\qquad Given an entirely dense, weighted network of precincts (with weights representing counts of commenters), average edge weights for each precinct/node describe the propensity for a precinct to be included in greater numbers of kept whole, grouped, or separated requests by commenters across the state.
+Figure \@ref(fig:strength-metrics-figure) summarizes how these node strengths, calculated by dividing total strength by each node's degree, vary across the state.
+Nodes with higher kept whole node strengths are often mentioned as part of a cohesive community of interest clique, while grouped node strengths indicate a popular precinct for inclusion in a broader COI, and nodes with higher separation strengths are often mentioned as repelled from other precincts.
+The Western Slope of Colorado, regardless of where its discussants are commenting from, is replete with precincts mentioned frequently in both kept whole and separated requests, indicating its presence as a distinctive and possibly insular COI in Colorado.
+Northern parts of the Front Range, including Larimer County, Boulder, and Fort Collins, are more notable for their associations with other mentions.
+Moreover, Pueblo County, which lies at the southern end of the Front Range, contains precincts that aren't often requested in separations compared to their popularity in kept whole requests.
+While these patterns are not necessarily akin to commenter sentiment about different locations, it seems clear that redistricting opinion is based on different heuristics for different locations, with some defined most often by "what they are", others defined by "what they're like" and others still defined by "what they're not".
+
+```{r strength-metrics-figure, echo=FALSE, fig.cap="Average node strengths for every Colorado precinct among the three request type networks, as well as precinct-level ratios of the average node strengths of kept whole + grouped requests compared to separated requests (bottom right)", fig.align="center", out.width="95%"}
+
+# display strength metrics figure ----
+knitr::include_graphics(path = "../Figures/Colorado/StrengthMetricsFigure.png")
+
+```
+
+\qquad These entirely dense networks, however, are less informative beyond edge weights, but network backbones can be extracted using the `backbone` package in R in order to identify edges that, based on their weights, are statistically significant across the complete set of network edges [@backbone].
+These backbones determine the binary edges that rise above and beyond background levels of precinct co-occurrence across the full comment corpus.
+In addition to reporting edge density from the resulting backbones, table \@ref(tab:network-backbone-statistics) shows assortativity values for each network along three key precinct-level variables: the percentage of white residents, Republican vote share, and population density.
+These assortativity statistics measure the extent that statistically significant ties form among nodes with similar characteristics.
+Across all three variables, assortativity follows the expected patterns.
+For kept whole requests, which link precincts to their relatively similar neighbors, assortativity is the highest, while separated requests often correspond to ties between dissimilar precincts.
+Grouped requests fall somewhere in the middle, with the exception of the percentage of white residents, with ties forming between somewhat but not entirely similar precincts for the other two variables.
+
+\begingroup
+\renewcommand{\arraystretch}{0.5}
+
+```{r network-backbone-statistics}
+
+# import network backbone statistics table ----
+networkBackboneStatisticsFilename <- "NetworkBackboneStatistics.rds"
+readRDS(file = file.path(tablePath, networkBackboneStatisticsFilename)) |>
+  kableExtra::kbl(
+    digits = 3,
+    booktabs = TRUE,
+    caption = "Network backbone statistics for networks corresponding to each request type"
+  ) |>
+  kableExtra::add_header_above(c(" " = 2, "Assortativity" = 3)) |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  )
+
+```
+
+\endgroup
+
+\qquad Combining kept whole, grouped, and separated requests together provides a better sense of the balance of commenter opinion on redistricting at the precinct level across the state.
+Adding kept whole and grouped requests and subtracting separated requests for each pair of precincts yields an aggregate commenter "vote" on the fate of the pair.
+A positive value indicates an association preference, while a negative value indicates a repellent preference.
+Latent community structure for this combined network then describes the landscape of communities of interest across Colorado as embedded in the collected corpus of public testimony and the contexts of the IRC's 2021 and 2022 redistricting efforts.
+While most community detection methods are not appropriate for signed networks, the `signnet` and `RSpectra` R packages enable the extraction of eigenvectors from a signed laplacian matrix that represents underlying network structure [@signnet; @RSpectra].
+Precinct-wise vectors corresponding to the four lowest eigenvalues of this signed laplacian matrix are mapped in figure \@ref(fig:eigen-value-figure).
+Each map reveals distinct fissures in community structure across the state, with Front Range precincts in different counties often distinguishing themselves from Western and Eastern Colorado.
+Other fault lines, like that between Larimer and Weld Counties in Northern Colorado and between Denver and its large suburbs like Broomfield and Aurora, emerge among these maps as well.
+
+```{r eigen-value-figure, echo=FALSE, fig.cap="Cross-precinct eigenvectors for the four lowest eigenvalues of the combined request network's signed laplacian matrix", fig.align="center", out.width="95%"}
+
+# display eigen value figure ----
+knitr::include_graphics(path = "../Figures/Colorado/EigenValueFigure.png")
 
 ```

@@ -58,19 +58,30 @@ Encouragingly, however, overall ZCTA population remains the dominant force in de
 Moving from the 25th percentile to the 75th percentile ZCTA by population corresponds to an expected difference of over 18 comments according to the spatial error model.
 Relative to the reference category of metropolitan areas, none of the RUCA code categories (micropolitan areas, small town areas, or rural areas) have statistically significant or substantively large associations with comment count, suggesting that, all else equal, comment densities do not necessarily depend on a ZCTA's placement along the rural to urban continuum.
 
+\begingroup
+\renewcommand{\arraystretch}{0.5}
+
 ```{r comment-density-model-table}
 
 # import comment density model table ----
 readRDS(file = file.path(tablesPath, commentDensityModelTableFilename)) |>
   knitr::kable(
+    digits = 3,
+    booktabs = TRUE,
+    linesep = "",
     caption = "Spatial error and spatial lag models of logged comment density based on 
     ZCTA compositional factors and the presence of a public redistricting hearing during the 
     testimony collection process"
   ) |>
-  kableExtra::kable_styling(latex_options = "HOLD_position") |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  ) |>
   kableExtra::row_spec(row = 0, bold = TRUE)
 
 ```
+
+\endgroup
 
 ## Racial Distribution
 
