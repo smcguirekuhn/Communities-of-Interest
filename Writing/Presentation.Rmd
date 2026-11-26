@@ -3,124 +3,159 @@ title: "Communities of the Interested"
 subtitle: "Redistricting Institution Congruence with Communities of Interest Among Geocoded Public Comments"
 author: "Spencer Kuhn | Pennsylvania State University | Department of Political Science"
 output:
-  beamer_presentation:
+  bookdown::beamer_presentation2:
+    colortheme: beaver
     includes:
       in_header: pageNumbers.tex
+fontsize: 10pt
 toc: false
 bibliography: ["../../../Dropbox/Literature Reviews/articles.bib", "../../../Dropbox/Literature Reviews/books.bib", "../../../Dropbox/Literature Reviews/datasets.bib", "../../../Dropbox/Literature Reviews/software.bib"]
+colorlinks: true
 link-citations: yes
 ---
 
+```{r setup, include=FALSE}
+
+# set chunk options ----
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+
+# assign table paths ----
+tablesPath <- "../Tables/Colorado"
+figuresPath <- "../Figures/Colorado"
+coCommenterMapFilename <- "COCommenterMap.png"
+commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
+zctaRacialSamplingFigureFilename <- "ZCTARacialSampling.png"
+exampleCommentNetworkFilename <- "ExampleCommentNetwork.png"
+requestSummaryTableFilename <- "RequestSummaryTable.rds"
+zctaConcentrationFigureFilename <- "ZCTAConcentrationFigure.png"
+weekConcentrationFigureFilename <- "WeekConcentrationFigure.png"
+networkBackboneStatisticsFilename <- "NetworkBackboneStatistics.rds"
+strengthMetricsFigureFilename <- "StrengthMetricsFigure.png"
+eigenValueFigureFilename <- "EigenValueFigure.png"
+
+```
+
 ---
 
-## Redistricting and Democracy
+## Redistricting and Congruence
 
-- Redistricting, a boundary-drawing process undertaken by every state in the United States at least every decade, has increasingly become a critical factor in determining the health of the nation's representative democracy [@Grumbach2023].
-- This process has profound downstream consequences for a variety of political outcomes, including district level competitiveness [@JasnyEtAl2025; @KennyEtAl2023], voter turnout [@Fraga2016], and the creation of majority-minority and minority-influence districts [@BarabasJerit2004].
-- Redistricting thus provides state governments with immense power to tip the scales towards or away from an electoral landscape that equally enfranchises the voters that make up their constituencies.
+- Existing literature has found that state legislatures are generally responsive to public opinion but not congruent with the concrete policies desired by public majorities [@LaxPhillips2012].
+- Redistricting, a boundary-drawing process undertaken by every state in the United States at least every decade for congressional, state senate, and state house districts, has increasingly become a critical factor in determining the health of the nation's representative democracy, affecting turnout, minority representation, and electoral competition, among other heuristics [@JasnyEtAl2025; @KennyEtAl2023; @Fraga2016; @BarabasJerit2004; @Grumbach2023; @GelmanKing1994].
 
 ---
 
-## Redistricting and Public Opinion
-
-- Despite it's importance, redistricting is nonetheless at odds with traditional democratic pipelines of connecting public opinion to representation and then policy.
-- Retrospective voting is complicated by the fact that the constituencies themselves are shifting
-- It's often unclear what the public's "vote" on a particular map would be in the absence of a statewide referendum given low information and salience of the issue among the public and the diversity of local community textures
-- The likely overall partisan balance resulting from a boundary configuration can be an ideological signal to voters [@McCarthy2022], but very few are likely to have the knowledge and expertise necessary to evaluate the entirety of a district map down to the precinct level [@McFarlane2024]
+- By resulting in empirical, statewide configurations of districts, this critical practice also provides an aerial, geographic dimension along which to evaluate overlap with public preference, making redistricting a uniquely situated policy area for the study of congruence.
+- Furthermore, variations in boundary drawing rules and institutions across states, as well as constitutional constraints and the involvement of public testimony in decision making [@MillerGrofman2018], position redistricting as a prime case study for the mechanisms that might interfere with policy congruence.
+- In order for precise, geographic congruence to be measured, however, policy opinions among the public must be mapped en masse at the precinct level, a novel task that anchors the focus of this study.
 
 ---
 
 ## The Utility of Community
 
-- Voters might instead have a better sense of their own communities and what separates "where they live" from where places become "somewhere else" based on social, cultural, economic, or geographic features
+- Despite it's importance, measuring public opinion on redistricting has proven complicated.
+- Most members of the public have a limited knowledge of redistricting and their desired outcomes, instead relying on partisan cues and the aggregate implications of a proposed or enacted map [@McCarthy2022; @CooperEtAl2024].
+- Moreover, few are likely to have the knowledge and expertise necessary to evaluate the entirety of a state's map down to the precinct level, especially given widespread geographic illiteracy in the United States [@McFarlane2024].
+- Constituents might instead have a better sense of their own communities, including what separates "where they live" from where places become "somewhere else" based on social, cultural, economic, or geographic features.
 - Under these conditions, the idea of "Communities of Interest" offers a powerful and more direct link between public opinion and redistricting outcomes.
 
 ---
 
 ## Communities of Interest
 
-- Stephanopoulos [-@Stephanopoulos2012] illustrates that a group of people constitute a community of interest if they demonstrate the following three criteria:
+- Stephanopoulos [-@Stephanopoulos2012] illustrates that a group of people constitute a community of interest (COI) if they demonstrate the following three criteria:
   - Sharing a common geographic range
   - Sharing common socioeconomic or cultural interests
   - Subjective identification as members of a cohesive community
 - Respecting communities of interest is typically one of several criteria that many boundary-drawing institutions are constitutionally obligated to respect [@Webster2013]
-- These criteria are difficult to balance, and some can even be contradictory
-  
+- These criteria are difficult to balance, and some can even be contradictory.
+- While a standardized national definition of communities of interest has not yet emerged, state and federal courts have consistently considered and upheld arguments regarding these communities [@Stephanopoulos2012].
+
 ---
 
 ## Measuring Communities of Interest
 
-- Measuring the extent and frequency of these communities has proven difficult
-- Some scholars have used contextual and behavioral characteristics of smaller geographic units within states [@KruseGaoMayer2026; @GimpelHarbridgeYong2020; @Makse2012; @Syme2025; @RossiterWongDelamater2018], clustering units into cohesive groups
-- Others have sought grassroots input from the public [@ChenEtAl2022; @ChambersEtAl2022; @Rambo2021], building communities from the combined input from the citizenry
-- No procedure has emerged as a clear national standard, although state and federal courts have consistently considered and upheld arguments regarding communities of interest [@Stephanopoulos2012]
+- If redistricting provides a profound arena for the study of congruence through geographic overlap, and COIs provide the strongest way to link mass opinion with redistricting preferences, we must first ask how redistricting institutions might attempt to understand these preferences.
+- Unlike many other salient issues, localized opinion on communities of interest, almost by definition, does not appear on large-scale national surveys.
+- Some approaches in academic studies have there used contextual and behavioral characteristics of smaller geographic units within states [@KruseGaoMayer2026; @GimpelHarbridgeYong2020; @Makse2012; @Syme2025; @RossiterWongDelamater2018], clustering units into cohesive groups.
+- Others have sought grassroots input from the public through mapping tools that allow members of the public to "draw" their communities of interest [@ChenEtAl2022; @ChambersEtAl2022], with inferences made about the aggregated collection of drawn polygons.
 
 ---
 
-## Democratized Public Testimony
+## Public Redistricting Testimony
 
-- Attending a public hearing and writing a full essay are less accessible options for many voters
-- Submitting a statewide map requires expert-level knowledge and navigation of frontier redistricting software
-- Web-based public comment platforms offer a voice for every citizen with broadband access
-- Brief questionnaires with no length requirements and free text options allow respondents to narrow their requests to the communities that matter to them most
-- Many states have deployed public comment platforms in a variety of contexts, some explicitly requesting information on communities of interest
+- The largest efforts to collect community of interest opinions have thankfully been made by the boundary-drawing institutions themselves [@MillerGrofman2018], with many thousands of comments collected across hearings, email submissions, and public web comment platforms in 2021 and 2022.
+- Studies of hand-coded samples of testimony from previous cycles have found that some redistricting institutions are quite responsive to the input they receive [@Subia2024; @MillerGrofman2018; @Rambo2021], a finding consistent with studies of public comment's influence on other issue areas [@YackeeYackee2006; @Sahn2025; @Ingrams2023].
 
 ---
 
-## Theories of Institutional Response
-
-- Scholars have often found that public comment can influence the final text of rules and legislation [@YackeeYackee2006; @Sahn2025; @Ingrams2023]
-- However, not only are commenters often an unrepresentative sample of the public, but interest groups, particularly business interests, have been found to exact an outsized role in the process of successfully requesting any changes
-- Institutionally-collected redistricting testimony may similarly be subject to interest group influences [@Rambo2021; @McWhorterEtAl2026]
-- Partisan legislators, furthermore, often discount the opinions of constituents holding divergent viewpoints from their own [@ButlerDynes2016]
-
----
-
-## Redistricting Testimony Dynamics
-
-- Redistricting is a highly consequential policy undertaken at the state legislative, executive, and judicial levels, dictating representational and democratic dynamics across a state for up to a decade at a time [@Grumbach2023; @Fraga2016]
-- States have adopted a variety of map-drawing procedures, each giving partisan legislatures a different level of leeway over determining the final maps based on systems of oversight and stalemate-breaking [@McCartanEtAl2026]
-- Therefore, institutional response likely depends on an interaction between partisan leeway and the partisanship or geographic nature of commenter requests
-- However, the difficult task of synthesizing these comments, alongside their quantity and relative anonymity, likely make them an inefficient medium for partisan interest group efforts
+- This testimony, however, is likely not collected from a representative sample of the public, providing a potential mechanism driving incongruence among redistricting outcomes.
+- Another mechanism might arise from the injection of testimony from powerful, organized interests and the coordinated commenters they recruit [@YackeeYackee2006; @Rambo2021; @McWhorterEtAl2026].
+- Some types of redistricting institutions, such as partisan legislatures, might simply ignore public comment entirely or adhere to the requests that are already consistent with their political agendas [@ButlerDynes2016], while other types, such as Independent Commissions, might be more responsive to requests that increase minority representation or competitiveness [@Subia2024].
 
 ---
 
 ## Intertwined Research Questions
 
-- Descriptively, what can we say about the communities identified by these commenters based on precinct level partisanship, racial makeup, and similarity to baseline political subdivisions?
-- Within states, do boundary-drawing institutions more closely adhere to the community of interest requests of public comments as the redistricting process transpires?
-- Are certain requests more likely to be honored based on partisanship, racial makeup, or geography?
-
----
-
-## Methodological Roadmap
-
-1. Collect web comment testimony
-1. Screen web comments for mention of COIs
-1. Extract locations from web comments
-1. Extract grouping and separation requests between locations
-1. Match locations to precinct level data
-1. Evaluate community network structure and covariate relationships
-1. Define request-level adherence for a state's initial, proposed, and final maps
-1. Model request-level adherence as a function of community race and partisanship
+- Who participates in the public comment process?
+- What requests do these commenters make?
+- Do redistricting institutions make an effort to respect these requests?
+- Which commenters win and which commenters lose when final maps are drawn?
+- Does congruence with public comment vary across states and institutional dynamics?
 
 ---
 
 ## Data Collection
 
-- Combination of downloads from the Redistricting Data Hub, web scrapers, and FOIA requests to gather thousands from comments from states with sizable testimony submission platforms
-- Colorado and Pennsylvania conducted particularly robust web comment collection efforts, and another large corpus of general web comments is available for Georgia
-- These three states cover separate U.S. regions and mixtures of legislative control during the 2021-2022 redistricting cycle
-- Unique histories and political geographies across the three states offer a diverse set of location types for our LLM extraction pipeline
+- We've collected testimony via a combination of downloads from the Redistricting Data Hub, web scrapers, and FOIA requests to gather thousands from comments from states with sizable testimony submission platforms.
+- Some of the largest web comment platforms have been deployed by Independent Redistricting Commissions in states like California, Colorado, Michigan, and Arizona, although several states that allow partisan legislatures to draw boundaries, like Pennsylvania and Georgia, collect extensive Community of Interest testimony as well.
+
+---
+
+- In Colorado, the web comment submission form asks for full names and ZIP Codes, making it a great initial state for analyzing demographic and spatial distributions of commenters.
+- We limit the descriptive analysis that follows to this large corpus of over 5800 web comments because these comments are likely the most widespread, democratized, and representative form of testimony compared to attending a hearing, writing a full essay, or submitting a statewide district map.
+- The quantity and relative anonymity of these comments also likely make them a less efficient medium for organized interests, and their free-text format presents challenges for interpretation by boundary drawers.
+- Each of these conditions make Colorado's public web comments a conservative test of unrepresentative testimony and institutional congruence.
+
+---
+
+## Who participates in the public comment process?
 
 ---
 
 ```{r colorado-commenter-map, echo=FALSE, fig.align="center", out.width="80%"}
 
 # display colorado commenter map ----
-knitr::include_graphics(path = "../Figures/Colorado/COCommenterMap.png")
+knitr::include_graphics(path = file.path(figuresPath, coCommenterMapFilename))
 
 ```
+
+---
+
+```{r comment-density-model-table}
+
+# import comment density model table ----
+readRDS(file = file.path(tablesPath, commentDensityModelTableFilename)) |>
+  knitr::kable(digits = 3, booktabs = TRUE, linesep = "") |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  ) |>
+  kableExtra::row_spec(row = 0, bold = TRUE)
+
+```
+
+---
+
+```{r zcta-racial-sampling, echo=FALSE, fig.align="center", out.height="80%", out.width="80%"}
+
+# display zcta racial sampling figure ----
+knitr::include_graphics(path = file.path(figuresPath, zctaRacialSamplingFigureFilename))
+
+```
+
+---
+
+## What requests do these commenters make?
 
 ---
 
@@ -147,7 +182,7 @@ knitr::include_graphics(path = "../Figures/Colorado/COCommenterMap.png")
 ```{r example-comment-network, echo=FALSE, fig.align="center", out.width="80%"}
 
 # display example comment network ----
-knitr::include_graphics(path = "../Figures/Colorado/ExampleCommentNetwork.png")
+knitr::include_graphics(path = file.path(figuresPath, exampleCommentNetworkFilename))
 
 ```
 
@@ -161,7 +196,14 @@ knitr::include_graphics(path = "../Figures/Colorado/ExampleCommentNetwork.png")
 
 ---
 
-## Ellmer Pipeline Location Extraction
+## Ellmer Pipeline: COI Topic Screening
+
+- Colorado comments were first passed through a simple prompting architecture asking whether each contained information about specific locations relevant to some community of interest.
+- This prompting structure identified over 3800 relevant comments in Colorado, consistent with the idea that public redistricting comments, more often than not, make specific geographic requests that a boundary-drawing institution can objectively meet [@MillerGrofman2018].
+
+---
+
+## Ellmer Pipeline: Location Extraction
 
 - We have developed a complex prompting architecture to extract named locations from web comments, including landmarks, neighborhoods, municipalities, counties, school districts, legislative districts, and regions
 - Location subareas, including cardinal directions and other distinctions, are extracted as well
@@ -170,11 +212,45 @@ knitr::include_graphics(path = "../Figures/Colorado/ExampleCommentNetwork.png")
 
 ---
 
-## Ellmer Pipeline Request Extraction
+## Ellmer Pipeline: Request Extraction
 
 - The second stage of our `ellmer` pipeline evaluates the commenter's requested relationships between mentioned locations in the first stage
-- Grouping requests and separation requests are distinct, requiring different means of downstream adherence evaluation
-- Extracted requests and their resultant communities are compared against a ground truth set of over 300 location groups
+- "Kept Whole", "Grouped", and "Separated" requests are distinct ways that commenters can conceptualize relationships between locations, and each requires a different method of downstream congruence evaluation.
+- For each commenter, kept whole requests and sets of grouped or separated locations pairs are considered as the unit of congruence analysis.
+- Extracted requests and their resultant communities are compared against a ground truth set of over 300 location groups for Colorado, Pennsylvania, and Georgia.
+- For Colorado, almost 50,000 total requests, over 19,000 of which are unique requests across commenters, were extracted from the `ellmer` pipeline across 3800 comments pertaining to Communities of Interest.
+
+---
+
+```{r request-summary-table}
+
+# display request summary table ----
+readRDS(file = file.path(tablesPath, requestSummaryTableFilename)) |>
+  kableExtra::kbl(digits = 3, booktabs = TRUE, linesep = "") |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 8
+  )
+
+```
+
+---
+
+```{r zcta-concentration-figure, echo=FALSE, fig.align="center", out.width="80%"}
+
+# display zcta concentration figure ----
+knitr::include_graphics(path = file.path(figuresPath, zctaConcentrationFigureFilename))
+
+```
+
+---
+
+```{r week-concentration-figure, echo=FALSE, fig.align="center", out.width="80%"}
+
+# display week concentration figure ----
+knitr::include_graphics(path = file.path(figuresPath, weekConcentrationFigureFilename))
+
+```
 
 ---
 
@@ -183,34 +259,80 @@ knitr::include_graphics(path = "../Figures/Colorado/ExampleCommentNetwork.png")
 - With the locations and their relationships extracted from each comment, commenter COIs can be constructed by matching locations with 2020 voting precincts
 - Precincts for municipalities, counties, school districts, and legislative districts can be matched based on boundary files from the `tigris` package in R as well as the matching capabilities of `geomander` [@tigris; @geomander]
 - Statewide vernacular regions (i.e. "Happy Valley") can be matched to sets of counties and their corresponding precincts using the same structured LLM outputs from Mistral AI and `ellmer` that were used for location recognition and request assessment
-- Additional matching for neighborhoods and landmarks requires the use of a geocoding API
+- For larger locations, we also match on cardinal direction subareas (i.e. "Northern" or "Central" regions of a county), rural vs. urban subareas, and incorporated vs. unincorporated subareas.
+- Using these methods, over 10,000 unique requests were matched, including the vast majority of the most popular requests.
 
 ---
 
-## Measuring Request-Level Adherence
+## Precinct to Precinct Request Networks
 
-- Adherence for all COI commenters can be assessed for any relevant map, including 2020 boundaries, proposed boundaries, and final boundaries for each state's congressional, state senate, and state house districts
-  - For grouped requests, adherence is modeled as a population-weighted diversity index measuring the probability that two randomly selected citizens will fall into the same legislative district
-  - For separated requests, adherence is a population weighted index of the probability that two individuals, one from each requested set of separated precincts, will fall into different districts
-  - These indices are benchmarked against 5000 simulated, nonpartisan district plans from the `alarmdata` R package [@KennyEtAl2023] to account for each state's political geography and redistricting criteria
+- Aggregating across comments, kept whole, separated, and grouped requests matched to precincts can be compiled into precinct co-occurrence matrices, with ties between precincts representing the number of commenters endorsing that tie in any of their requests.
+- These matrices summarize the landscape of preferences by participants in Colorado's public comment process.
 
 ---
 
-## Modeling Approaches
+```{r strength-metrics-figure, echo=FALSE, fig.align="center", out.width="75%"}
 
-- Commenter-level adherence pre- and post-redistricting for Colorado, Pennsylvania, and Georgia
-- Commenter-level adherence based on measures of precinct-level request homophily along partisanship, race, and rurality, as well as commenter traits where available
-- Network community detection of aggregate COIs across commenters
-- Adherence across commenters based on partisan leeway [@McCartanEtAl2026] and pooled commenter traits
+# display strength metrics figure ----
+knitr::include_graphics(path = file.path(figuresPath, strengthMetricsFigureFilename))
+
+```
 
 ---
 
-## Next Steps
+```{r network-backbone-statistics}
 
-- Complete end-to-end modeling pipeline for Colorado, Pennsylvania, and Georgia
-- Conduct additional data collection for states with large comment corpora (starting with Michigan, Arizona, New York, and California)
-- Pair additional data collection with ground truth coding, ideally across multiple coders
-- Model sentiment and approval/disapproval by comment for additional covariates
+# import network backbone statistics table ----
+readRDS(file = file.path(tablesPath, networkBackboneStatisticsFilename)) |>
+  kableExtra::kbl(digits = 3, booktabs = TRUE) |>
+  kableExtra::add_header_above(c(" " = 2, "Assortativity" = 3)) |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  )
+
+```
+
+---
+
+```{r eigen-value-figure, echo=FALSE, fig.align="center", out.width="75%"}
+
+# display eigen value figure ----
+knitr::include_graphics(path = file.path(figuresPath, eigenValueFigureFilename))
+
+```
+
+---
+
+## Forthcoming Analysis
+
+---
+
+## Do redistricting institutions make an effort to respect these requests?
+
+---
+
+## Measuring Request-Level Congruence
+
+- Congruence for all COI commenters can be assessed for any relevant map, including 2020 boundaries, proposed boundaries, and final boundaries for each state's congressional, state senate, and state house districts.
+  - For kept whole and grouped requests, congruence is modeled as a population-weighted probability that two randomly-selected citizens will fall into the same legislative district.
+  - For separated requests, congruence is a population weighted probability that two individuals, one from each requested set of separated precincts, will fall into different districts.
+  - These indices are benchmarked against 5000 simulated, nonpartisan district plans from the `alarmdata` R package [@KennyEtAl2023] to account for each state's political geography and redistricting criteria.
+
+---
+
+## Which commenters win and which commenters lose when final maps are drawn?
+
+- We are planning to model request-level congruence as a function of benchmarked partisan seat advantage and minority representation advantage.
+- This advantage is calculated by measuring the correlation between a request's congruence and seat count probabilities under different nonpartisan simulation plans.
+- Other covariates, including commenter count, precinct count, and levels of commenter concentration by week and ZCTA, may also be relevant.
+
+---
+
+## Does congruence with public comment vary across states and institutional dynamics?
+
+- Additional data collection across any state with a large testimony corpus will allow for modeling across states as a function of partisan leeway and statewide contextual factors.
+- Including more states in annotated ground truth comment sets will also help refine `ellmer` prompting architecture to maximize precision and recall.
 
 ---
 
