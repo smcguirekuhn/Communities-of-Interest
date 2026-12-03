@@ -1,0 +1,12 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
+
+\qquad Incongruence between public opinion and policy decisions by statehouse democracies is now a well-established phenomenon, but it's less clear what mechanisms play a role in the decisions of policymakers that willfully or unintentionally subvert the desires of their constituents.
+The drawing of legislative district boundaries offers a unique opportunity to study congruence across different institutional contexts through the direct comparison of an enacted map with the geographic configurations preferred by members of the public, especially given the prominence of "Community of Interest" testimony collected in the 2021-2022 redistricting cycle.
+If redistricting institutions are responsive to the most outspoken voices during the process of democratic participation, and if they pick winners and losers based on latent agendas among a body of participants that are already unrepresentative of their communities, then a pathway driving policy decisions away from congruence with public opinion becomes significantly more clear.
+By using frontier methods of LLM-based annotation on over ___ thousand submissions to public web comment platforms in ___ states, we are able to establish the networks of locations that public commenters wanted to be kept whole, grouped, or separated within individual states.
+We also match the vast majority these mentioned locations to voting precincts, allowing for direct measurements of how well enacted maps responded to each request relative to nonpartisan simulation benchmarks.
+We find that within states, _____, and across states, _____.

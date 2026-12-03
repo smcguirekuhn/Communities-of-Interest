@@ -4,7 +4,12 @@ subtitle: "Redistricting Institution Congruence with Communities of Interest Amo
 author: Spencer Kuhn
 output: bookdown::pdf_document2
 linestretch: 2
-bibliography: ["../../../Dropbox/Literature Reviews/articles.bib", "../../../Dropbox/Literature Reviews/books.bib", "../../../Dropbox/Literature Reviews/datasets.bib", "../../../Dropbox/Literature Reviews/software.bib"]
+bibliography: [
+"../../../Dropbox/Literature Reviews/articles.bib",
+"../../../Dropbox/Literature Reviews/books.bib",
+"../../../Dropbox/Literature Reviews/datasets.bib",
+"../../../Dropbox/Literature Reviews/software.bib"
+]
 link-citations: yes
 ---
 
@@ -15,21 +20,27 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 ```
 
 \newpage
+# Abstract
+
+```{r child = '01_abstract.Rmd'}
+```
+
+\newpage
 # Introduction (forthcoming)
 
-```{r child = '01_background.Rmd'}
+```{r child = '03_background.Rmd'}
 ```
 
 \newpage
 # Commenter Distribution
 
-```{r child = '02_commenter_analysis.Rmd'}
+```{r child = '04_commenter_analysis.Rmd'}
 ```
 
 \newpage
 # Commenter Requests
 
-```{r child = '03_request_analysis.Rmd'}
+```{r child = '05_request_analysis.Rmd'}
 ```
 
 \newpage
