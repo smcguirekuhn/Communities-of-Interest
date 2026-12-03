@@ -1,0 +1,40 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
+
+\qquad With state governments in the United States often considered "Laboratories of Democracy" [@Grumbach2023], state-level policies might then represent the "experiments" that these laboratories conduct, with the success or failure of the experiment determined by the extent to which a policy appropriately represents the will of the governed.
+Evaluations of these policies thus far have focused on both responsiveness, defined as the correlation between public opinion and policy liberalism in a particular issue area, and congruence, defined as the extent to which the public's specific policy preferences are reflected in enacted legislation [@LaxPhillips2012].
+Lax and Phillips find, perhaps unsurprisingly, that congruence is much more difficult for statehouses to achieve than responsiveness, and a troubling degree of *incongruence* persists across most issue areas despite appropriate levels of responsiveness as state legislatures navigate policymaking into the 21st century.
+This means that, under more thorough scrutiny, many experiments in state-level laboratories of democracy are perhaps proving to be, at least normatively, unsuccessful.
+Measuring congruence precisely, however, faces many challenges, including the translation of complex legislation into the plain-English preferences held at varying levels of salience by the public.
+It's also less clear how the process of reviewing and approving legislation might systematically drive incongruence.
+Are legislators deliberate in their dismissal of public requests [@ButlerDynes2016], or are they merely responding to the best information they have available amid a democratic process that features many inputs - sometimes from outspoken, self-interested, and unrepresentative sections of the polity?
+
+\qquad Redistricting, the process of drawing legislative district boundaries at least every 10 years in every US State, presents a uniquely-suited policy area case study for the study of congruence.
+One one hand, the entire country evaluates district boundaries at roughly the same time and under the same national political environment, and the process of collecting public testimony as maps are proposed and revised has become remarkably robust [@MillerGrofman2018].
+In the 2021-2022 redistricting cycle following the release of the 2020 US Census, tens of thousands of public comments, including short form text submissions, essays, presentations, and even citizen-drawn district maps, were collected across almost every state in the country.
+But redistricting is also a highly politicized activity known for producing lags in minority representation and partisan fairness as legislatures seek to exact statewide or national seat advantages [@BarabasJerit2004; @WarshawMcGheeMigurski2022].
+These lags, as well as redistricting's downstream influence on turnout [@Fraga2016] and within-district electoral competition [@JasnyEtAl2025; @KennyEtAl2023], make the process closely linked to the overall health of a state's democracy [@Grumbach2023].
+Furthermore, the process of drafting maps, approving them, and breaking any stalemates is left in the hands of a wide variety of institutions, including not only legislatures but also courts, gubernatorial administrations, and a growing number of Independent (nonpartisan) Redistricting Commissions [@McCartanEtAl2026].
+
+\qquad Most critically, however, is the highly-objective nature of enacted redistricting policy, with maps representing assignments of individual voting precincts to particular districts.
+These maps can be compared on the same geographic dimension with any citizen's requested configuration of neighborhoods, school districts, municipalities, counties, regions, or otherwise, so long as these configurations themselves can be matched to sets of precincts.
+Location-based requests are often considered synonymous with the well established redistricting criterion of "Communities of Interest", the most common way that public commenters make sense of a highly-technical boundary-drawing process and a critical consideration by many states as they balance other redistricting heuristics like equal district populations, competitiveness, and incumbency protection [@Stephanopoulos2012; @ChenEtAl2022; @Webster2013].
+This means that, for dozens of states and many thousands of requests made by concerned members of the public at roughly the same time, we can extract a direct measure of congruence to determine who is listened to, who is ignored, how a these patterns vary across different types of redistricting institutions, and what this implies for congruence more broadly.
+
+\qquad We therefore use frontier methods of LLM annotation backed by ground truth validation on over ___ comments submitted to web platforms across ___ states to extract the locations mentioned within these comments and the pairwise requests, whether "kept whole", "grouped", or "separated", that commenters make as they evaluate their state's communities of interest.
+The vast majority of these requests were then matched to existing sets of voting precincts.
+The 5800+ web comments collected by Colorado's Independent Redistricting Commission serve as a model state case study for the descriptive evaluation of commenter identities and their aggregated requests at the precinct to precinct level.
+We find that Colorado's commenters do not accurately represent the size and racial makeup of the communities they call home, with comment density by self-reported ZCTA being driven by whiter residents and whiter, older regions of the state.
+This finding is consistent with the existing literature studying the identities of public commenters in many policy areas, incuding redistricting [@MillerGrofman2018; @Rambo2021; EinsteinPalmerGlick2019].
+We also find that the presence of a redistricting hearing in a given ZCTA drives commenter participation, and commenters submit similar requests in well-defined clusters across weeks and ZCTAs, suggesting dependence on some combination of institutional outreach and the mobilization of organized interests.
+A network-based analysis of aggregated precinct ties reveals a staunchly-preferred divide between Colorado's urban Front Range communities and the rural areas across the state's Western Slope and Eastern Plains.
+Pockets of contentious precincts, most notably the left-leaning university towns of Boulder and Fort Collins, emerge across commenter requests as common candidates for both inclusion and exclusion from various districts.
+
+\qquad Within Colorado and across the ___ other states we collected comments for, request-level congruence was measured based on the probability that two, randomly-selected residents in the request's precincts share the same legislative district.
+Benchmarked against nonpartisan redistricting simulations, we determine which requests are adhered to in enacted maps above and beyond the implicit likelihood of congruence based on each state's underlying political geography.
+Within states, we align this benchmarked congruence with the correlations between congruence and several redistricting outcome heuristics among nonpartisan simulations, including predicted partisan seat share advantage, district competitiveness, and majority minority district count.
+We find that, within states _____.
+Across states, we find that _____.
