@@ -1,0 +1,204 @@
+---
+title: "Communities of the Interested"
+subtitle: "Redistricting Institution Congruence with Communities of Interest Among Geocoded Public Comments"
+author: "Spencer Kuhn | Pennsylvania State University | Department of Political Science"
+output:
+  bookdown::beamer_presentation2:
+    colortheme: beaver
+    includes:
+      in_header: pageNumbers.tex
+fontsize: 10pt
+toc: false
+---
+
+```{r setup, include=FALSE}
+
+# set chunk options ----
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+
+# assign table paths ----
+tablesPath <- "../Tables/Colorado"
+figuresPath <- "../Figures/Colorado"
+coCommenterMapFilename <- "COCommenterMap.png"
+commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
+zctaRacialSamplingFigureFilename <- "ZCTARacialSampling.png"
+exampleCommentNetworkFilename <- "ExampleCommentNetwork.png"
+requestSummaryTableFilename <- "RequestSummaryTable.rds"
+zctaConcentrationFigureFilename <- "ZCTAConcentrationFigure.png"
+weekConcentrationFigureFilename <- "WeekConcentrationFigure.png"
+networkBackboneStatisticsFilename <- "NetworkBackboneStatistics.rds"
+strengthMetricsFigureFilename <- "StrengthMetricsFigure.png"
+eigenValueFigureFilename <- "EigenValueFigure.png"
+
+```
+
+---
+
+## Redistricting and Congruence
+
+- Incongruence between public opinion and policy decisions by statehouse democracies is now a well-established phenomenon, but it's less clear what mechanisms play a role in the decisions of policymakers that willfully or unintentionally subvert the desires of their constituents.
+- The drawing of legislative district boundaries offers a unique opportunity to study congruence across different institutional contexts through the direct comparison of an enacted map with the geographic configurations preferred by members of the public, especially given the prominence of "Community of Interest" testimony collected in the 2021-2022 redistricting cycle.
+- If redistricting institutions are responsive to the most outspoken voices during the process of democratic participation, and if they pick winners and losers based on latent agendas among a body of participants that are already unrepresentative of their communities, then a pathway driving policy decisions away from congruence with public opinion becomes significantly more clear.
+
+---
+
+## Intertwined Research Questions
+
+- Who participates in the public comment process?
+- What requests do these commenters make?
+- Do redistricting institutions make an effort to respect these requests?
+- Which commenters win and which commenters lose when final maps are drawn?
+- Does congruence with public comment vary across states and institutional dynamics?
+
+---
+
+## Data Collection
+
+- We've collected testimony via a combination of downloads from the Redistricting Data Hub, web scrapers, and FOIA requests to gather thousands from comments from states with sizable testimony submission platforms.
+- Some of the largest web comment platforms have been deployed by Independent Redistricting Commissions in states like California, Colorado, Michigan, and Arizona, although several states that allow partisan legislatures to draw boundaries, like Pennsylvania and Georgia, collect extensive Community of Interest testimony as well.
+- In Colorado, the web comment submission form asks for full names and ZIP Codes, making it a great initial state for analyzing demographic and spatial distributions of commenters.
+- We limit the descriptive analysis that follows to this large corpus of over 5800 web comments because these comments are likely the most widespread, democratized, and representative form of testimony compared to attending a hearing, writing a full essay, or submitting a statewide district map.
+
+---
+
+## Who participates in the public comment process?
+
+---
+
+```{r colorado-commenter-map, echo=FALSE, fig.align="center", out.width="80%"}
+
+# display colorado commenter map ----
+knitr::include_graphics(path = file.path(figuresPath, coCommenterMapFilename))
+
+```
+
+---
+
+```{r comment-density-model-table}
+
+# import comment density model table ----
+readRDS(file = file.path(tablesPath, commentDensityModelTableFilename)) |>
+  knitr::kable(digits = 3, booktabs = TRUE, linesep = "") |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  ) |>
+  kableExtra::row_spec(row = 0, bold = TRUE)
+
+```
+
+---
+
+```{r zcta-racial-sampling, echo=FALSE, fig.align="center", out.height="80%", out.width="80%"}
+
+# display zcta racial sampling figure ----
+knitr::include_graphics(path = file.path(figuresPath, zctaRacialSamplingFigureFilename))
+
+```
+
+---
+
+## What requests do these commenters make?
+
+---
+
+## Example Comment
+
+\tiny
+
+>To Whom It May Concern:
+
+>I am very concerned about the preliminary State House Map presented to the public. The map as drawn makes little or no sense, discriminates against communities of color, and eliminates competitive districts, helping to demolish our free and fair democratic elections in El Paso County.
+
+>Why are former House Districts 17 and 18 being broken up? Both House Districts are communities of interest. House District 18 is already geographically connected from Manitou Springs to Old Colorado City to downtown Colorado Springs. This area is comprised of older homes with similar interests and needs. House District 17 is another community of interest, serving the needs of Southeastern Colorado Springs. Destroying House District 17 is a disservice to the communities of color that lie within its boundaries. Both of these districts are competitive. Changing them would nullify that fact and certainly make them non-competitive.
+
+>Furthermore, I am mystified by your delineation of the boundaries of the proposed House District 49. It comprises only half of the Tri-Lakes area, making absolutely no sense. The Tri-Lakes area is another community of interest and should be kept together as a geographically contiguous district. The Tri-Lakes area of Monument and Palmer Lake has totally different needs from Colorado Springs. Colorado Springs should definitely not be apportioned to the proposed House District 49.
+
+>I hope that in the future this State House Map contains competitive districts and accommodates communities of interest, not blatant political opportunism and gerrymandering. This is still a representative democracy, a republic, and public officials such as yourselves need to act in a forthright fashion and champion the democratic ideals of our republic.
+
+>Respectfully submitted,
+
+>Charlotte gagne
+
+---
+
+```{r example-comment-network, echo=FALSE, fig.align="center", out.width="80%"}
+
+# display example comment network ----
+knitr::include_graphics(path = file.path(figuresPath, exampleCommentNetworkFilename))
+
+```
+
+---
+
+## LLM Annotation of Web Comments
+
+- In order to screen comments for the mention of specific locations relative to some community of interest and then extract named locations and their relationships, we make use of `ellmer`, a recently-developed R package for structured data extraction from free text, as well as Mistral AI's open source mistral-large-2512 model
+- The screening step identified over 3800 comments from which genuine geographic configurations could be extracted.
+- More complex prompting architectures, which were developed iteratively, identified many thousands of locations across these comments, culminating in almost 50,000 total pairwise requests, 19,000 of which were unique.
+- These pairwise requests are classified as either "kept whole", "grouped", or "separated".
+- Extracted locations are compared against a ground truth set of 50 hand-labeled comments for each state, with almost 600 location mentions across Colorado, Georgia, and Pennsylvania with which to measure recall, precision, and overall accuracy.
+
+---
+
+```{r request-summary-table}
+
+# display request summary table ----
+readRDS(file = file.path(tablesPath, requestSummaryTableFilename)) |>
+  kableExtra::kbl(digits = 3, booktabs = TRUE, linesep = "") |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 8
+  )
+
+```
+
+---
+
+## Matching to Voting Precincts
+
+- With the locations and their relationships extracted from each comment, commenter COIs can be constructed by matching locations with 2020 voting precincts
+- Precincts for municipalities, counties, school districts, and legislative districts can be matched based on boundary files from the `tigris` package in R as well as the matching capabilities of `geomander`
+- Statewide vernacular regions (i.e. "Happy Valley") can be matched to sets of counties and their corresponding precincts using the same structured LLM outputs from Mistral AI and `ellmer` that were used for location recognition and request assessment
+- For larger locations, we also match on cardinal direction subareas (i.e. "Northern" or "Central" regions of a county), rural vs. urban subareas, and incorporated vs. unincorporated subareas.
+- Using these methods, over 10,000 unique requests were matched, including the vast majority of the most popular requests.
+
+---
+
+## Precinct to Precinct Request Networks
+
+- Aggregating across comments, kept whole, separated, and grouped requests matched to precincts can be compiled into precinct co-occurrence matrices, with ties between precincts representing the number of commenters endorsing that tie in any of their requests.
+- These matrices summarize the landscape of preferences by participants in Colorado's public comment process.
+
+---
+
+```{r strength-metrics-figure, echo=FALSE, fig.align="center", out.width="75%"}
+
+# display strength metrics figure ----
+knitr::include_graphics(path = file.path(figuresPath, strengthMetricsFigureFilename))
+
+```
+
+---
+
+```{r network-backbone-statistics}
+
+# import network backbone statistics table ----
+readRDS(file = file.path(tablesPath, networkBackboneStatisticsFilename)) |>
+  kableExtra::kbl(digits = 3, booktabs = TRUE) |>
+  kableExtra::add_header_above(c(" " = 2, "Assortativity" = 3)) |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  )
+
+```
+
+---
+
+```{r eigen-value-figure, echo=FALSE, fig.align="center", out.width="75%"}
+
+# display eigen value figure ----
+knitr::include_graphics(path = file.path(figuresPath, eigenValueFigureFilename))
+
+```
