@@ -27,7 +27,8 @@ coWebCommentRequestsFilename <- "COWebCommentRequests.rds"
 coWebCommentLocationsMatchedFilename <- "COWebCommentLocationsMatched.rds"
 coWebCommenterInfoFilename <- "COWebCommenterInfo.rds"
 coZCTAsFilename <- "COZCTAs.rds"
-coWebCommentRequestCongruenceFilename <- "COWebCommentRequestCongruence.rds"
+coCongruenceMatrixFilename <- "COCongruenceMatrix.rds"
+coWebCommentCongruenceFilename <- "COWebCommentCongruence.rds"
 
 # import colorado web comments ----
 coWebComments <- readRDS(file = file.path(dataPath, coWebCommentsFilename))
@@ -170,7 +171,7 @@ coWebCommenterInfo |> saveRDS(file = file.path(dataPath, coWebCommenterInfoFilen
 
 # create matched requests data ----
 
-# pair web comment requests with matched precincts ----
+## pair web comment requests with matched precincts ----
 coWebCommentRequestsMatched <- coWebCommentRequests |>
   dplyr::group_by(Location1, Location2, Request) |>
   dplyr::summarise(Commenters = dplyr::n()) |>
@@ -188,72 +189,130 @@ coWebCommentRequestsMatched <- coWebCommentRequests |>
   ) |>
   tidyr::drop_na()
 
-# import colorado plan simulations ----
+
+# calculate congruence metrics ----
+
+## import colorado plan simulations ----
 coStateMap <- alarmdata::alarm_50state_map(state = "CO")
 coStatePlans <- alarmdata::alarm_50state_plans(state = "CO", year = 2020)
-coStatePrecinctMatrix <- as.data.frame(redist::get_plans_matrix(coStatePlans)) |>
+coStatePrecinctMatrix <- as.data.frame(redist::get_plans_matrix(coStatePlans))
+coStatePrecinctMatrix <- coStatePrecinctMatrix |>
   dplyr::mutate(PrecinctID = coStateMap[["GEOID"]], .before = 1)
 
-# evaluate benchmarked congruence for popular requests ----
-coWebCommentRequestCongruence <- coWebCommentRequestsMatched |>
+## evaluate raw congruence for all matched requests ----
+coCongruenceMatrix <- purrr::pmap(
+  .progress = "Calculating Request Congruence",
+  .l = list(
+    coWebCommentRequestsMatched$Precincts1,
+    coWebCommentRequestsMatched$Precincts2,
+    coWebCommentRequestsMatched$Request
+  ),
+  .f = \(precincts1, precincts2, request) {
+    if (request %in% c("kept whole", "grouped")) {
+      
+      ### collect grouped precincts ----
+      groupedPrecincts <- dplyr::bind_rows(precincts1, precincts2) |> dplyr::distinct()
+      
+      ### calculate congruence data ----
+      congruenceMatrix <- calculateGroupedCongruence(
+        statePrecinctMatrix = coStatePrecinctMatrix,
+        groupedPrecincts = groupedPrecincts
+      ) |> dplyr::pull(Congruence) |> matrix(nrow = 1)
+      
+      ### return congruence scores for all plans ----
+      return(congruenceMatrix)
+      
+    } else if (request == "separated") {
+      
+      ### calculate congruence data ----
+      congruenceMatrix <- calculateSeparatedCongruence(
+        statePrecinctMatrix = coStatePrecinctMatrix,
+        group1Precincts = precincts1,
+        group2Precincts = precincts2
+      ) |> dplyr::pull(Congruence) |> matrix(nrow = 1)
+      
+      ### return congruence scores for all plans ----
+      return(congruenceMatrix)
+    }
+  }
+)
+
+## convert congruence data to matrix form ----
+coCongruenceMatrix <- do.call(rbind, coCongruenceMatrix)
+colnames(coCongruenceMatrix) <- names(coStatePrecinctMatrix)[-1]
+
+## save colorado congruence matrix ----
+coCongruenceMatrix |> saveRDS(file = file.path(dataPath, coCongruenceMatrixFilename))
+
+## assign simulation predicted seat counts ----
+coRedistrictingOutcomes <- coStatePlans |>
   dplyr::mutate(
-    Congruence = purrr::pmap(
-      .progress = "Calculating Request Congruence",
-      .l = list(Precincts1, Precincts2, Request),
-      .f = \(precincts1, precincts2, request) {
-        if (request %in% c("kept whole", "grouped")) {
-          
-          ## collect grouped precincts ----
-          groupedPrecincts <- dplyr::bind_rows(precincts1, precincts2) |> dplyr::distinct()
-          
-          ## build grouped congruence matrix ----
-          congruenceMatrix <- calculateGroupedCongruence(
-            statePrecinctMatrix = coStatePrecinctMatrix,
-            groupedPrecincts = groupedPrecincts
-          )
-          
-          ## calculate combined congruence table ----
-          congruenceTable <- dplyr::tibble(
-            `Raw Congruence` = congruenceMatrix[["Congruence"]][1],
-            `Benchmarked Congruence` = (congruenceMatrix[["Congruence"]][1] - mean(congruenceMatrix[["Congruence"]][-1]))/
-              sd(congruenceMatrix[["Congruence"]][-1]),
-            `Total Population` = groupedPrecincts |> dplyr::pull(Population) |> sum()
-          )
-          
-          ## return congruence table ----
-          return(congruenceTable)
-        } else if (request == "separated") {
-          
-          ## build separated congruence matrix ----
-          congruenceMatrix <- calculateSeparatedCongruence(
-            statePrecinctMatrix = coStatePrecinctMatrix,
-            group1Precincts = precincts1,
-            group2Precincts = precincts2
-          )
-          
-          ## calculate combined congruence table ----
-          congruenceTable <- dplyr::tibble(
-            `Total Population` = dplyr::bind_rows(precincts1, precincts2) |>
-              dplyr::distinct() |>
-              dplyr::pull(Population) |>
-              sum(),
-            `Raw Congruence` = congruenceMatrix[["Congruence"]][1],
-            `Benchmarked Congruence` = (congruenceMatrix[["Congruence"]][1] - mean(congruenceMatrix[["Congruence"]][-1]))/
-              sd(congruenceMatrix[["Congruence"]][-1])
-          )
-          
-          ## return congruence table ----
-          return(congruenceTable)
-        }
+    RepublicanWinProb = stats::pt(
+      q = (redist::group_frac(map = coStateMap, group_pop = nrv, total_pop = nrv + ndv) - 0.5)/0.02985,
+      df = 2.5436
+    ),
+    MinorityWinProb = stats::pt(
+      q = (redist::group_frac(map = coStateMap, group_pop = vap - vap_white, total_pop = vap) - 0.5)/0.02985,
+      df = 2.5436
+    ),
+    Competitiveness = redistmetrics::compet_talisman(
+      plans = coStatePlans,
+      shp = coStateMap,
+      rvote = nrv,
+      dvote = ndv
+    )
+  ) |>
+  dplyr::group_by(draw) |>
+  dplyr::summarise(
+    RepublicanSeats = sum(RepublicanWinProb),
+    MinorityMajoritySeats = sum(MinorityWinProb),
+    MeanCompetitiveness = mean(Competitiveness)
+  ) |>
+  dplyr::ungroup()
+
+## compile matched request congruence data ----
+coWebCommentCongruence <- coWebCommentRequestsMatched |>
+  dplyr::mutate(
+    
+    ### add total population ----
+    `Total Population` = purrr::map2_dbl(
+      .x = Precincts1,
+      .y = Precincts2,
+      .f = \(precincts1, precincts2) {
+        dplyr::bind_rows(precincts1, precincts2) |>
+        dplyr::distinct() |>
+        dplyr::pull(Population) |>
+        sum()
       }
+    ),
+    
+    ### add congruence metrics ----
+    `Raw Congruence` = coCongruenceMatrix[, "cd_2020"],
+    `Nonpartisan Congruence` = rowMeans(coCongruenceMatrix[, -1]),
+    `Benchmarked Congruence` = (coCongruenceMatrix[, "cd_2020"] - rowMeans(coCongruenceMatrix[, -1]))/
+      apply(X = coCongruenceMatrix[, -1], MARGIN = 1, FUN = sd),
+    
+    ### add redistricting heuristics ----
+    `Republican Advantage` = apply(
+      X = coCongruenceMatrix[, -1],
+      MARGIN = 1,
+      FUN = cor,
+      y = coRedistrictingOutcomes$RepublicanSeats[-1]
+    ),
+    `Minority Advantage` = apply(
+      X = coCongruenceMatrix[, -1],
+      MARGIN = 1,
+      FUN = cor,
+      y = coRedistrictingOutcomes$MinorityMajoritySeats[-1]
+    ),
+    `Competition Advantage` = apply(
+      X = coCongruenceMatrix[, -1],
+      MARGIN = 1,
+      FUN = cor,
+      y = coRedistrictingOutcomes$MeanCompetitiveness[-1]
     )
   )
 
-# unnest request congruence data and resolve missing values ----
-coWebCommentRequestCongruence <- coWebCommentRequestCongruence |>
-  tidyr::unnest_wider(col = "Congruence") |>
-  tidyr::replace_na(replace = list(`Benchmarked Congruence` = 0))
-
-# save colorado web comment request congruence data ----
-coWebCommentRequestCongruence |>
-  saveRDS(file = file.path(dataPath, coWebCommentRequestCongruenceFilename))
+## save colorado web comment request congruence data ----
+coWebCommentCongruence |>
+  saveRDS(file = file.path(dataPath, coWebCommentCongruenceFilename))
