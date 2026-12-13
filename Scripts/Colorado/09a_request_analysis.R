@@ -8,16 +8,17 @@ rm(list = ls())
 library(purrr)
 library(tidyr)
 library(dplyr)
-library(ggplot2)
-library(patchwork)
 library(alarmdata)
 library(redist)
 library(igraph)
 library(backbone)
+library(sna)
 library(signnet)
 library(RSpectra)
 library(spdep)
 library(rgeoda)
+library(patchwork)
+library(ggplot2)
 
 # source helper functions ----
 list.files(path = "./Functions", full.names = TRUE) |> purrr::walk(.f = source)
@@ -29,10 +30,9 @@ figurePath <- "./Figures/Colorado"
 coWebCommentDataFilename <- "COWebComments.rds"
 coWebCommenterInfoFilename <- "COWebCommenterInfo.rds"
 coWebCommentRequestsFilename <- "COWebCommentRequests.rds"
-coWebCommentRequestCongruenceFilename <- "COWebCommentRequestCongruence.rds"
+coWebCommentCongruenceFilename <- "COWebCommentCongruence.rds"
 requestSummaryTableFilename <- "RequestSummaryTable.rds"
-weekConcentrationFigureFilename <- "WeekConcentrationFigure.png"
-zctaConcentrationFigureFilename <- "ZCTAConcentrationFigure.png"
+concentrationSimulationFigureFilename <- "ConcentrationSimulationFigure.png"
 strengthMetricsFigureFilename <- "StrengthMetricsFigure.png"
 networkBackboneStatisticsFilename <- "NetworkBackboneStatistics.rds"
 eigenValueFigureFilename <- "EigenValueFigure.png"
@@ -47,7 +47,7 @@ coWebCommenterInfo <- readRDS(file = file.path(dataPath, coWebCommenterInfoFilen
 coWebCommentRequests <- readRDS(file = file.path(dataPath, coWebCommentRequestsFilename))
 
 # import colorado web comment request congruence ----
-coWebCommentRequestCongruence <- readRDS(file = file.path(dataPath, coWebCommentRequestCongruenceFilename))
+coWebCommentCongruence <- readRDS(file = file.path(dataPath, coWebCommentCongruenceFilename))
 
 
 # descriptive table of requests ----
@@ -88,20 +88,24 @@ coWebCommenterInfo <- coWebCommenterInfo |>
   dplyr::mutate(Week = lubridate::week(Date), .after = "Date")
 
 ## simulate concentration of commenter traits compared to concentration of observed traits ----
+nDraws <- 1001
 concentrationSimulations <- purrr::map_dfr(
   .progress = "Simulating Concentration Metrics",
-  .x = 1:1001,
+  .x = 1:nDraws,
   .f = \(iteration) {
     
     ### randomly permute commenter ids for simulated iterations ----
-    if (iteration == 101) {
-      coWebCommenterInfoSample <- coWebCommenterInfo
+    if (iteration == nDraws) {
+      coWebCommenterInfoSample <- coWebCommenterInfo |>
+        dplyr::filter(COI == 1)
     } else {
-      coWebCommenterInfoSample <- coWebCommenterInfo |> dplyr::mutate(CommentID = sample(CommentID))
+      coWebCommenterInfoSample <- coWebCommenterInfo |>
+        dplyr::filter(COI == 1) |>
+        dplyr::mutate(CommentID = sample(CommentID))
     }
     
-    ### calculate concentration statistics ----
-    commentersByRequest |>
+    ### calculate concentration metrics ----
+    concentrationMetrics <- commentersByRequest |>
       dplyr::filter(Commenters >= 10) |>
       dplyr::mutate(
         Concentration = purrr::map(
@@ -120,7 +124,7 @@ concentrationSimulations <- purrr::map_dfr(
       ) |>
       dplyr::mutate(
         Iteration = ifelse(
-          test = iteration == 101,
+          test = iteration == nDraws,
           yes = "Observed",
           no = "Simulated"
         ),
@@ -128,171 +132,107 @@ concentrationSimulations <- purrr::map_dfr(
       ) |>
       tidyr::unnest_wider(col = Concentration) |>
       dplyr::select(-CommenterIDs)
+    
+    ### return concentration metrics ----
+    return(concentrationMetrics)
   }
 )
 
 ## calculate quantiles for each observation among permutated values distribution ----
-concentrationSimulationQuantiles <- concentrationSimulations |>
+concentrationSimulationPValues <- concentrationSimulations |>
   dplyr::mutate(IsObserved = Iteration == "Observed") |>
   dplyr::group_by(Location1, Location2, Request, Commenters) |>
   dplyr::summarise(
-    ZIPCodeQuantile = stats::ecdf(ZIPCodeConcentration[!IsObserved])(ZIPCodeConcentration[IsObserved]),
-    WeekQuantile = stats::ecdf(WeekConcentration[!IsObserved])(WeekConcentration[IsObserved])
+    ZIPCodePValue = sum(ZIPCodeConcentration[IsObserved] <= ZIPCodeConcentration[!IsObserved]) + 1,
+    ZIPCodePValue = ZIPCodePValue/nDraws,
+    WeekPValue = sum(WeekConcentration[IsObserved] <= WeekConcentration[!IsObserved]) + 1,
+    WeekPValue = WeekPValue/nDraws,
   )
 
 ## add commenter count quintile memberships ----
-concentrationSimulationQuantiles[["Commenter Count Quintile"]] <- ggplot2::cut_number(
-  x = concentrationSimulationQuantiles$Commenters,
-  n = 5
+concentrationSimulationPValues[["Commenter Count Quartile"]] <- ggplot2::cut_number(
+  x = concentrationSimulationPValues$Commenters,
+  n = 4
 )
 
-concentrationSimulationQuantiles |> saveRDS(file = file.path(dataPath, "ConcentrationSimulationQuantiles.rds"))
-
 ## create concentration simulation figure for week concentration ----
-weekConcentrationFigure <- concentrationSimulations |>
-  ggplot2::ggplot(mapping = ggplot2::aes(x = WeekConcentration)) +
-  ggplot2::geom_boxplot(mapping = ggplot2::aes(color = factor(Iteration), fill = factor(Iteration))) +
-  ggplot2::scale_color_manual(values = c("Observed" = "#FF0000", "Simulated" = "#444444")) +
-  ggplot2::scale_fill_manual(values = c("Observed" = "#FF9999", "Simulated" = "#EBEBEB")) +
-  ggplot2::facet_wrap(
-    facets = ~factor(`Commenter Count Quintile`),
-    nrow = 5,
-    labeller = ggplot2::as_labeller(\(x) paste0("Commenter Range: ", x))
+weekConcentrationFigure <- concentrationSimulationPValues |>
+  ggplot2::ggplot(
+    mapping = ggplot2::aes(
+      x = WeekPValue,
+      y = factor(`Commenter Count Quartile`)
+    )
   ) +
+  ggplot2::geom_point(
+    position = ggplot2::position_jitter(width = 0.05, height = 0.2),
+    color = "#405149",
+    alpha = 0.5
+  ) +
+  ggplot2::geom_vline(xintercept = 0.05, linetype = "dashed", color = "#FF0000") +
   ggplot2::labs(
-    x = "Pr(Same Week)",
-    color = "Draw",
-    fill = "Draw",
-    title = "Concentration of Commenters by Week\nAcross Request Popularity Quintiles"
+    x = "P(Observed Concentration < Expected Concentration)",
+    y = "Commenter Quintile Range",
+    title = "Commenter Concentration by Week"
   ) +
   ggplot2::theme_minimal() +
   ggplot2::theme(
-    axis.ticks.y = ggplot2::element_blank(),
-    axis.text.y = ggplot2::element_blank(),
-    axis.title.y = ggplot2::element_blank(),
-    panel.grid.major.y = ggplot2::element_blank(),
-    panel.grid.minor.y = ggplot2::element_blank(),
-    panel.background = ggplot2::element_rect(fill = "#DDDDDD"),
     plot.title = ggplot2::element_text(
       hjust = 0.5,
       face = "bold",
-      size = 14
+      size = 13
+    )
+  )
+
+## create concentration simulation figure for zcta concentration ----
+zctaConcentrationFigure <- concentrationSimulationPValues |>
+  ggplot2::ggplot(
+    mapping = ggplot2::aes(
+      x = ZIPCodePValue,
+      y = factor(`Commenter Count Quartile`)
+    )
+  ) +
+  ggplot2::geom_point(
+    position = ggplot2::position_jitter(width = 0.05, height = 0.2),
+    color = "#405149",
+    alpha = 0.5
+  ) +
+  ggplot2::geom_vline(xintercept = 0.05, linetype = "dashed", color = "#FF0000") +
+  ggplot2::labs(
+    x = "P(Observed Concentration < Expected Concentration)",
+    y = "Commenter Quintile Range",
+    title = "Commenter Concentration by ZCTA"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    plot.title = ggplot2::element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 13
+    )
+  )
+
+## create combined strength metrics figure ----
+concentrationSimulationFigure <- weekConcentrationFigure/zctaConcentrationFigure +
+  patchwork::plot_annotation(
+    title = "Permuation Testing of Request-Level Concentration Among Commenters",
+    theme = ggplot2::theme(
+      plot.title = ggplot2::element_text(
+        hjust = 0.5,
+        face = "bold",
+        size = 18
+      )
     )
   )
 
 ## save week concentration figure ----
 ggplot2::ggsave(
-  filename = file.path(figurePath, weekConcentrationFigureFilename),
-  plot = weekConcentrationFigure,
-  width = 8, 
-  height = 6, 
+  filename = file.path(figurePath, concentrationSimulationFigureFilename),
+  plot = concentrationSimulationFigure,
+  width = 9, 
+  height = 8, 
   units = "in", 
   dpi = 600
 )
-
-## create concentration simulation figure for zcta concentration ----
-zctaConcentrationFigure <- concentrationSimulations |>
-  ggplot2::ggplot(mapping = ggplot2::aes(x = ZIPCodeConcentration)) +
-  ggplot2::geom_boxplot(mapping = ggplot2::aes(color = factor(Iteration), fill = factor(Iteration))) +
-  ggplot2::scale_color_manual(values = c("Observed" = "#FF0000", "Simulated" = "#444444")) +
-  ggplot2::scale_fill_manual(values = c("Observed" = "#FF9999", "Simulated" = "#EBEBEB")) +
-  ggplot2::facet_wrap(
-    facets = ~factor(`Commenter Count Quintile`),
-    nrow = 5,
-    labeller = ggplot2::as_labeller(\(x) paste0("Commenter Range: ", x))
-  ) +
-  ggplot2::labs(
-    x = "Pr(Same Week)",
-    color = "Draw",
-    fill = "Draw",
-    title = "Concentration of Commenters by ZCTA\nAcross Request Popularity Quintiles"
-  ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
-    axis.ticks.y = ggplot2::element_blank(),
-    axis.text.y = ggplot2::element_blank(),
-    axis.title.y = ggplot2::element_blank(),
-    panel.grid.major.y = ggplot2::element_blank(),
-    panel.grid.minor.y = ggplot2::element_blank(),
-    panel.background = ggplot2::element_rect(fill = "#DDDDDD"),
-    plot.title = ggplot2::element_text(
-      hjust = 0.5,
-      face = "bold",
-      size = 14
-    )
-  )
-
-## save zcta concentration figure ----
-ggplot2::ggsave(
-  filename = file.path(figurePath, zctaConcentrationFigureFilename),
-  plot = zctaConcentrationFigure,
-  width = 8, 
-  height = 6, 
-  units = "in", 
-  dpi = 600
-)
-
-## create concentration simulation figure for week dispersion ----
-concentrationSimulations |>
-  ggplot2::ggplot(mapping = ggplot2::aes(x = Commenters, y = WeekConcentration)) +
-  ggplot2::geom_point(
-    mapping = ggplot2::aes(
-      color = factor(Iteration),
-      alpha = factor(Iteration),
-      shape = factor(Iteration)
-    )
-  ) +
-  ggplot2::scale_color_manual(values = c("Observed" = "#FF0000", "Simulated" = "#ACACAC")) +
-  ggplot2::scale_alpha_manual(values = c("Observed" = 0.25, "Simulated" = 0.15)) +
-  ggplot2::scale_shape_manual(values = c("Observed" = 15, "Simulated" = 16)) +
-  ggplot2::scale_y_sqrt() +
-  ggplot2::labs(
-    x = "Commenters Per Request",
-    y = "Pr(Same Week)",
-    color = "Draw",
-    alpha = "Draw",
-    shape = "Draw",
-    title = "Concentration of Commenters for Each Request by Week"
-  ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
-    plot.title = ggplot2::element_text(
-      hjust = 0.5,
-      face = "bold",
-      size = 14
-    )
-  )
-
-## create concentration simulation figure for zcta dispersion ----
-concentrationSimulations |>
-  ggplot2::ggplot(mapping = ggplot2::aes(x = Commenters, y = ZIPCodeConcentration)) +
-  ggplot2::geom_point(
-    mapping = ggplot2::aes(
-      color = factor(Iteration),
-      alpha = factor(Iteration),
-      shape = factor(Iteration)
-    )
-  ) +
-  ggplot2::scale_color_manual(values = c("Observed" = "#FF0000", "Simulated" = "#ACACAC")) +
-  ggplot2::scale_alpha_manual(values = c("Observed" = 0.25, "Simulated" = 0.15)) +
-  ggplot2::scale_shape_manual(values = c("Observed" = 15, "Simulated" = 16)) +
-  ggplot2::scale_y_sqrt() +
-  ggplot2::labs(
-    x = "Commenters Per Request",
-    y = "Pr(Same ZCTA)",
-    color = "Draw",
-    alpha = "Draw",
-    shape = "Draw",
-    title = "Concentration of Commenters for Each Request by ZCTA"
-  ) +
-  ggplot2::theme_minimal() +
-  ggplot2::theme(
-    plot.title = ggplot2::element_text(
-      hjust = 0.5,
-      face = "bold",
-      size = 14
-    )
-  )
 
 
 # creation of precinct by precinct networks ----
@@ -304,12 +244,14 @@ coPrecincts <- alarmdata::alarm_census_vest(state = "CO", geometry = TRUE) |>
   dplyr::mutate(
     PrecinctID = GEOID20,
     Population = pop,
+    County = county,
     PercentWhite = pop_white/pop,
     RepublicanVoteShare = pre_20_rep_tru/(pre_20_rep_tru + pre_20_dem_bid),
     PopulationDensity = log1p(as.numeric(pop/(sf::st_area(geometry) |> units::set_units("km^2"))))
   ) |>
-  dplyr::select(PrecinctID, Population, PercentWhite, RepublicanVoteShare, PopulationDensity) |>
-  tidyr::replace_na(replace = list(PercentWhite = 0, RepublicanVoteShare = 0))
+  dplyr::select(PrecinctID, Population, County, PercentWhite, RepublicanVoteShare, PopulationDensity) |>
+  tidyr::replace_na(replace = list(PercentWhite = 0, RepublicanVoteShare = 0)) |>
+  sf::st_transform(crs = 26913)
 
 ## designate cities to include in figures ----
 citiesToPlot <- c(
@@ -356,13 +298,14 @@ separatedMatrix <- matrix(
 purrr::pwalk(
   .progress = "Calculating Precinct Matches",
   .l = list(
-    coWebCommentRequestCongruence |> dplyr::pull(Precincts1),
-    coWebCommentRequestCongruence |> dplyr::pull(Precincts2),
-    coWebCommentRequestCongruence |> dplyr::pull(Commenters),
-    coWebCommentRequestCongruence |> dplyr::pull(Request)
+    coWebCommentCongruence |> dplyr::pull(Precincts1),
+    coWebCommentCongruence |> dplyr::pull(Precincts2),
+    coWebCommentCongruence |> dplyr::pull(Commenters),
+    coWebCommentCongruence |> dplyr::pull(Request)
   ),
   .f = \(precincts1, precincts2, commenters, request) {
     
+    ### assign request precincts ----
     precincts1 <- precincts1$PrecinctID[precincts1$Weight >= 0.5]
     precincts2 <- precincts2$PrecinctID[precincts2$Weight >= 0.5]
     
@@ -372,13 +315,8 @@ purrr::pwalk(
       precinctEdges <- expand.grid(precincts, precincts) |> as.matrix()
       keptWholeMatrix[precinctEdges] <<- keptWholeMatrix[precinctEdges] + commenters
     } else if (request == "grouped") {
-      if (length(precincts1) >= length(precincts2)) {
-        precincts1 <- precincts1[!precincts1 %in% precincts2]
-      } else {
-        precincts2 <- precincts2[!precincts2 %in% precincts1]
-      }
-      precinctEdges <- expand.grid(precincts1, precincts2) |> as.matrix()
-      precinctEdges <- rbind(precinctEdges, precinctEdges[, 2:1])
+      precincts <- c(precincts1, precincts2) |> unique()
+      precinctEdges <- expand.grid(precincts, precincts) |> as.matrix()
       groupedMatrix[precinctEdges] <<- groupedMatrix[precinctEdges] + commenters
     } else if (request == "separated") {
       if (length(precincts1) >= length(precincts2)) {
@@ -395,6 +333,7 @@ purrr::pwalk(
 
 # rectify diagonal elements along kept whole matrix ----
 diag(keptWholeMatrix) <- 0
+diag(groupedMatrix) <- 0
 
 ## construct kept whole precinct graph ----
 keptWholeGraph <- igraph::graph_from_adjacency_matrix(
@@ -648,11 +587,13 @@ networkBackboneStatistics <- purrr::map_dfr(
 networkBackboneStatistics |> saveRDS(file = file.path(tablesPath, networkBackboneStatisticsFilename))
 
 
-# clustering on signed laplacian of combined precinct network ----
+# create maps of endorsement matrix eigenvectors ----
+
+combinedMatrix <- keptWholeMatrix + groupedMatrix - separatedMatrix
 
 ## construct combined precinct graph ----
 combinedGraph <- igraph::graph_from_adjacency_matrix(
-  adjmatrix = keptWholeMatrix + groupedMatrix - separatedMatrix,
+  adjmatrix = combinedMatrix,
   mode = "undirected",
   weighted = TRUE
 )
@@ -666,11 +607,12 @@ laplacianMatrix <- combinedGraph |> signnet::laplacian_matrix_signed(norm = TRUE
 
 ## extract 8 smallest eigenvectors from laplacian matrix and normalize ----
 eigenVectors <- laplacianMatrix |> RSpectra::eigs_sym(k = 8, which = "SM")
+eigenVectors <- combinedMatrix |> RSpectra::eigs(k = 4)
 normalizedEigenVectors <- eigenVectors$vectors/sqrt(rowSums(eigenVectors$vectors^2) + 1e-12)
 
-## display map of colorado for loadings of smallest eigenvalue ----
+## display map of colorado for loadings of largest eigenvalue ----
 firstEigenValueFigure <- coPrecincts |>
-  dplyr::mutate(EigenValue = normalizedEigenVectors[, 8]) |>
+  dplyr::mutate(EigenValue = normalizedEigenVectors[, 1]) |>
   ggplot2::ggplot() +
   ggplot2::geom_sf(mapping = ggplot2::aes(fill = EigenValue, color = EigenValue)) +
   ggplot2::geom_sf(data = coCities, color = "#000000", shape = 15) +
@@ -696,7 +638,7 @@ firstEigenValueFigure <- coPrecincts |>
     midpoint = 0
   ) +
   ggplot2::labs(
-    title = "Smallest Eigenvalue",
+    title = "Largest Eigenvalue",
     fill = "Precinct Eigenvector Value",
     color = "Precinct Eigenvector Value"
   ) +
@@ -716,9 +658,9 @@ firstEigenValueFigure <- coPrecincts |>
     )
   )
 
-## display map of colorado for loadings of second smallest eigenvalue ----
+## display map of colorado for loadings of second largest eigenvalue ----
 secondEigenValueFigure <- coPrecincts |>
-  dplyr::mutate(EigenValue = eigenVectors$vectors[, 7]) |>
+  dplyr::mutate(EigenValue = normalizedEigenVectors[, 2]) |>
   ggplot2::ggplot() +
   ggplot2::geom_sf(mapping = ggplot2::aes(fill = EigenValue, color = EigenValue)) +
   ggplot2::geom_sf(data = coCities, color = "#000000", shape = 15) +
@@ -744,7 +686,7 @@ secondEigenValueFigure <- coPrecincts |>
     midpoint = 0
   ) +
   ggplot2::labs(
-    title = "Second Smallest Eigenvalue",
+    title = "Second Largest Eigenvalue",
     fill = "Precinct Eigenvector Value",
     color = "Precinct Eigenvector Value"
   ) +
@@ -764,9 +706,9 @@ secondEigenValueFigure <- coPrecincts |>
     )
   )
 
-## display map of colorado for loadings of third smallest eigenvalue ----
+## display map of colorado for loadings of third largest eigenvalue ----
 thirdEigenValueFigure <- coPrecincts |>
-  dplyr::mutate(EigenValue = eigenVectors$vectors[, 6]) |>
+  dplyr::mutate(EigenValue = normalizedEigenVectors[, 3]) |>
   ggplot2::ggplot() +
   ggplot2::geom_sf(mapping = ggplot2::aes(fill = EigenValue, color = EigenValue)) +
   ggplot2::geom_sf(data = coCities, color = "#000000", shape = 15) +
@@ -792,7 +734,7 @@ thirdEigenValueFigure <- coPrecincts |>
     midpoint = 0
   ) +
   ggplot2::labs(
-    title = "Third Smallest Eigenvalue",
+    title = "Third Largest Eigenvalue",
     fill = "Precinct Eigenvector Value",
     color = "Precinct Eigenvector Value"
   ) +
@@ -814,7 +756,7 @@ thirdEigenValueFigure <- coPrecincts |>
 
 ## display map of colorado for loadings of fourth smallest eigenvalue ----
 fourthEigenValueFigure <- coPrecincts |>
-  dplyr::mutate(EigenValue = eigenVectors$vectors[, 5]) |>
+  dplyr::mutate(EigenValue = normalizedEigenVectors[, 4]) |>
   ggplot2::ggplot() +
   ggplot2::geom_sf(mapping = ggplot2::aes(fill = EigenValue, color = EigenValue)) +
   ggplot2::geom_sf(data = coCities, color = "#000000", shape = 15) +
@@ -840,7 +782,7 @@ fourthEigenValueFigure <- coPrecincts |>
     midpoint = 0
   ) +
   ggplot2::labs(
-    title = "Fourth Smallest Eigenvalue",
+    title = "Fourth Largest Eigenvalue",
     fill = "Precinct Eigenvector Value",
     color = "Precinct Eigenvector Value"
   ) +
@@ -864,7 +806,7 @@ fourthEigenValueFigure <- coPrecincts |>
 eigenValueFigure <- (firstEigenValueFigure + secondEigenValueFigure)/
   (thirdEigenValueFigure + fourthEigenValueFigure) +
   patchwork::plot_annotation(
-    title = "Latent Community Structure from Eigenvectors of Signed Laplacian",
+    title = "Latent Community Structure from Eigenvectors of Precinct Net-Endorsement Matrix",
     theme = ggplot2::theme(
       plot.title = ggplot2::element_text(
         hjust = 0.5,
