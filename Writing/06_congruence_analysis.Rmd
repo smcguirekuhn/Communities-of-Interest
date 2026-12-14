@@ -1,0 +1,63 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
+
+## Calculating Request Congruence
+
+\qquad The pairwise nature of Colorado's location requests necessitates a congruence measurement approach that differs from existing methods based on the splitting of individual "COI" polygons [@ChenEtAl2022].
+These methods reflect splitting of "kept whole" requests, but commenters making grouped and separated requests are asking for a district configuration that spans multiple polygons.
+We therefore model congruence as a probability that two, randomly-selected residents of the requested location or locations either share a district (for kept whole and grouped requests) or are placed in separate districts (for separated requests).
+Draws for grouped requests are made from the combined precincts of the location pair.
+This approach has the effect of weighting congruence not by area, but by population.
+The measurement is also robust to any proposed or existing district plan across congressional, state senate, and state house district levels, although expected congruence will naturally shift in accordance with each level's average district size.
+
+\qquad Many requests, however, are naturally more likely than others to be met by Colorado's IRC given their overall precinct coverage, the state's geographic landscape, and the IRC's constitutionally-mandated redistricting principles.
+Thankfully, McCartan and colleagues provide sets of 5000 nonpartisan plan simulations for every US State in the 2021-2022 redistricting cycle as available through the `alarmdata` package [@alarmdata].
+The simulations use a sequential Monte Carlo algorithm in accordance with each state's required redistricting policies in order to provide realistic plans that a legislature might enact in the absence of a partisan agenda.
+For Colorado, these plans provide a powerful benchmark to compare the IRC's congruence against.
+Benchmarking, for example, can help address the fact that many requests are contradictory.
+One hundred commenters might ask that Larimer County be grouped with Boulder County, but another group might ask that those two counties be separated.
+Aggregate congruence across the simulations reflect what can be expected of Colorado's IRC with the understanding that no enacted plan can meet the combined requests of every commenter.
+
+\qquad Figure \@ref(fig:aggregate-congruence-figure) shows the average congruence with the IRC's approved 2022 map across every one of the 10,000+ requests for which we were able to match precincts.
+This average congruence is compared against the average congruence distribution across Colorado's 5000 nonpartisan simulations.
+Colorado's IRC failed to meet the mean congruence value of most of the simulations, falling well below the cross-simulation congruence mean of 0.744.
+In fact, only 99 of the 5000 simulations produced a worse aggregate congruence value than the IRC.
+This is a notable finding given the nonpartisan basis of independent commissions, but it's not clear from aggregate congruence (and in this case, incongruence) which types of requests are being favored over others.
+
+```{r aggregate-congruence-figure, echo=FALSE, fig.cap="Mean request congruence (red line) by Colorado's Independent Redistricting Commission compared to mean congruence values across nonpartisan simulations", fig.align="center", out.width="80%"}
+
+# display aggregate congruence figure ----
+knitr::include_graphics(path = "../Figures/Colorado/AggregateCongruenceFigure.png")
+
+```
+
+## Modeling Congruence Across Requests
+
+\qquad Perhaps the IRC was aware of the unrepresentative nature of public commenters and made judgements about which requests best reflect the needs 
+
+\begingroup
+\renewcommand{\arraystretch}{0.5}
+
+```{r congruence-model-table}
+
+# import congruence model table ----
+tablePath <- "../Tables/Colorado"
+congruenceModelTableFilename <- "CongruenceModelTable.rds"
+readRDS(file = file.path(tablePath, congruenceModelTableFilename)) |>
+  kableExtra::kbl(
+    digits = 3,
+    booktabs = TRUE,
+    linesep = "",
+    caption = "Linear and fractional logit models of raw congruence at the request level"
+  ) |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  )
+
+```
+
+\endgroup

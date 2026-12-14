@@ -8,7 +8,8 @@ bibliography: [
 "../../../Dropbox/Literature Reviews/articles.bib",
 "../../../Dropbox/Literature Reviews/books.bib",
 "../../../Dropbox/Literature Reviews/datasets.bib",
-"../../../Dropbox/Literature Reviews/software.bib"
+"../../../Dropbox/Literature Reviews/software.bib",
+"../../../Dropbox/Literature Reviews/websites.bib"
 ]
 link-citations: yes
 ---
@@ -38,23 +39,27 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 ```
 
 \newpage
-# Commenter Distribution
+# Commenter Distribution in Colorado
 
 ```{r child = '04_commenter_analysis.Rmd'}
 ```
 
 \newpage
-# Commenter Requests
+# Commenter Requests in Colorado
 
 ```{r child = '05_request_analysis.Rmd'}
 ```
 
 \newpage
-# Request Congruence (forthcoming)
+# Request Congruence in Colorado
 
+```{r child = '06_congruence_analysis.Rmd'}
+```
+
+\newpage
 # Congruence Across States (forthcoming)
 
-# Discussion (forthcoming)
+# Discussion and Conclusion
 
 \newpage
 # Appendix

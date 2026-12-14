@@ -8,6 +8,7 @@ output:
 
 # assign table paths ----
 tablesPath <- "../Tables/Colorado"
+commentDensityTableFilename <- "CommentDensityTable.rds"
 commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
 
 ```
@@ -22,8 +23,8 @@ A Colorado Open Records Act (CORA) request was filed to collect an initial batch
 The vast majorty of comment responses include a first and a last name of the commenter as well as their ZIP Code/ZCTA of residence.
 It should be noted that there are no restrictions on the number of comments a single individual can write, so some commenters appear across multiple comments, but identical comments from the same individual are removed.
 
-\qquad Before even determining the substance of the comments, **Q1** asks whether comments arise from a representative sample of the public.
-This representation gap may result from several interconnected factors.
+\qquad Before even determining the substance of the comments, **Q1** asks from what subsects of the public do comments arise during the redistricting process.
+An unrepresentative sample of commenters may result from several interconnected factors.
 Certain parts of Colorado likely fall along redistricting "fault lines" wherein particularly offensive proposed or existing district boundaries might organically invoke a higher comment density.
 Some communities, furthermore, are inhabited in greater proportions by the types of citizens more likely to participate in the public comment process, particularly older and whiter communities [@Sahn2025].
 Neither phenomenon would signal an uneven influence of interest groups, nor would it signal an uneven association between comment density and the outreach efforts of the state's Independent Redistricting Commission itself.
@@ -41,14 +42,41 @@ Several other mountain communities, as well as regions around the Front Range ci
 ```{r colorado-commenter-map, echo=FALSE, fig.cap="Collected Colorado web comments by ZIP Code with 2022 District boundaries overlaid", fig.align="center", out.height="40%", out.width="60%"}
 
 # display colorado commenter map ----
-knitr::include_graphics(path = "../Figures/Colorado/COCommenterMap.png")
+knitr::include_graphics(path = "../Figures/Colorado/CommenterMap.png")
 
 ```
 
-\qquad Table \@ref(tab:comment-density-model-table) displays the results of two modeling approaches using ZCTA units of analysis.
+\qquad Table \@ref(tab:comment-density-table) summarizes these comment counts according to whether a redistricting hearing was held in each ZCTA across a 4-level simplification of Rural/Urban Commuting Area (RUCA) codes, a common measure of rurality computed by the US Department of Agriculture.
+These RUCA codes are available through the `rurality` package in R [@rurality].
+Although comment counts represent relatively even proportions of the population across RUCA categories, an outsized proportion of comments come from ZCTAs in which a hearing was held regardless of rurality level.
+
+\begingroup
+\renewcommand{\arraystretch}{0.5}
+
+```{r comment-density-table}
+
+# import comment density table ----
+readRDS(file = file.path(tablesPath, commentDensityTableFilename)) |>
+  knitr::kable(
+    digits = 3,
+    booktabs = TRUE,
+    linesep = "",
+    caption = "Comments by rurality category and hearing status as well as population shares for each group"
+  ) |>
+  kableExtra::kable_styling(
+    latex_options = c("HOLD_position", "scale_down"),
+    font_size = 10
+  ) |>
+  kableExtra::row_spec(row = 0, bold = TRUE)
+
+```
+
+\endgroup
+
+\qquad To formalize the suggested patterns of \@ref(fig:colorado-commenter-map) and Table \@ref(tab:comment-density-table), we use two spatial modeling approaches using ZCTA units of analysis, the results of which are reported in Table \@ref(tab:comment-density-model-table).
 Each makes use of logged comment counts as the dependent variable.
-Independent variables consist of logged population totals, proportions of white residents, and proportions of the population over 65 years of age as collected by the 2020 US Census as well as 4-level simplification of Rural/Urban Commuting Area (RUCA) codes for each ZCTA as computed by the US Department of Agriculture and returned by the `rurality` package in R [@rurality].
-An indicator variable is also added for the presence of a redistricting hearing in each ZCTA at any point in the testimony collection process.
+Independent variables consist of logged population totals, proportions of white residents, and proportions of the population over 65 years of age as collected by the 2020 US Census.
+The aforementioned RUCA categories are also included, as is an indicator variable for the presence of a redistricting hearing in each ZCTA at any point in the testimony collection process.
 The first model, a spatial error model, assumes spatially-distributed sources of confounding error across ZCTAs, while the second, a spatial lag model, assumes a contagion effect by which comment counts in one ZCTA spill over and influence counts of adjacent areas.
 Both models make use of a queen contiguity weights matrix.
 
