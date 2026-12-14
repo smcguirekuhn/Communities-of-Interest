@@ -29,13 +29,14 @@ coWebCommentsFilename <- "COWebComments.rds"
 coZCTAsFilename <- "COZCTAs.rds"
 coWebCommenterInfoFilename <- "COWebCommenterInfo.rds"
 coWebCommentRequestsFilename <- "COWebCommentRequests.rds"
-coWebCommentRequestCongruenceFilename <- "COWebCommentRequestCongruence.rds"
+coWebCommentCongruenceFilename <- "COWebCommentCongruence.rds"
 allGroundTruthLocationsFilename <- "./Validation/GroundTruth/AllGroundTruthLocations.rds"
 allGroundTruthRequestsFilename <- "./Validation/GroundTruth/AllGroundTruthRequests.rds"
 exampleCommentNetworkFilename <- "ExampleCommentNetwork.png"
-coCommenterMapFilename <- "COCommenterMap.png"
-zctaRacialSamplingFilename <- "ZCTARacialSampling.png"
+coCommenterMapFilename <- "CommenterMap.png"
+commentDensityTableFilename <- "CommentDensityTable.rds"
 commentDensityModelTableFilename <- "CommentDensityModelTable.rds"
+zctaRacialSamplingFilename <- "ZCTARacialSampling.png"
 
 # import colorado web comments ----
 coWebComments <- readRDS(file = file.path(dataPath, coWebCommentsFilename))
@@ -50,7 +51,7 @@ coZCTAs <- readRDS(file = file.path(dataPath, coZCTAsFilename))
 coWebCommentRequests <- readRDS(file = file.path(dataPath, coWebCommentRequestsFilename))
 
 # import colorado web comment request congruence ----
-coWebCommentRequestCongruence <- readRDS(file = file.path(dataPath, coWebCommentRequestCongruenceFilename))
+coWebCommentCongruence <- readRDS(file = file.path(dataPath, coWebCommentCongruenceFilename))
 
 # import all ground truth locations ----
 allGroundTruthLocations <- readRDS(file = file.path(allGroundTruthLocationsFilename))
@@ -166,8 +167,10 @@ coWebCommentCounts <- coWebCommenterInfo |>
 coZCTAs <- coZCTAs |>
   dplyr::left_join(coWebCommentCounts, by = "ZIPCode") |>
   tidyr::replace_na(replace = list(Comments = 0)) |>
-  dplyr::mutate(`Logged Comments` = log1p(Comments))
-
+  dplyr::mutate(
+    `Logged Comments` = log1p(Comments),
+    `Per Capita Comments` = 1000*Comments/`Total Population`
+  ) 
 
 # colorado comment density map ----
 
@@ -216,6 +219,27 @@ ggplot2::ggsave(
   units = "in", 
   dpi = 600
 )
+
+
+# colorado comment density table ----
+
+## create comment density table ----
+coZCTAs |>
+  sf::st_drop_geometry() |>
+  dplyr::group_by(`RUCA Code Category`, `Hearing Held`) |>
+  dplyr::summarise(
+    ZCTAs = dplyr::n(),
+    Population = sum(`Total Population`, na.rm = TRUE),
+    Comments = sum(Comments)
+  ) |>
+  dplyr::mutate(
+    `Hearing Held` = ifelse(
+      test = `Hearing Held`,
+      yes = "Yes",
+      no = "No"
+    )
+  ) |>
+  saveRDS(file = file.path(tablesPath, commentDensityTableFilename))
 
 
 # spatial modeling by zcta ----
