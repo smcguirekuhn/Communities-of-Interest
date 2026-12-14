@@ -251,10 +251,7 @@ coRedistrictingOutcomes <- coStatePlans |>
       q = (redist::group_frac(map = coStateMap, group_pop = nrv, total_pop = nrv + ndv) - 0.5)/0.02985,
       df = 2.5436
     ),
-    MinorityWinProb = stats::pt(
-      q = (redist::group_frac(map = coStateMap, group_pop = vap - vap_white, total_pop = vap) - 0.5)/0.02985,
-      df = 2.5436
-    ),
+    MinorityShare = redist::group_frac(map = coStateMap, group_pop = vap - vap_white, total_pop = vap),
     Competitiveness = redistmetrics::compet_talisman(
       plans = coStatePlans,
       shp = coStateMap,
@@ -265,8 +262,9 @@ coRedistrictingOutcomes <- coStatePlans |>
   dplyr::group_by(draw) |>
   dplyr::summarise(
     RepublicanSeats = sum(RepublicanWinProb),
-    MinorityMajoritySeats = sum(MinorityWinProb),
-    MeanCompetitiveness = mean(Competitiveness)
+    MinoritySumOfSquares = sum(MinorityShare^2)/dplyr::n(),
+    MeanCompetitiveness = mean(Competitiveness),
+    MeanCompactness = mean(comp_polsby)
   ) |>
   dplyr::ungroup()
 
@@ -299,17 +297,23 @@ coWebCommentCongruence <- coWebCommentRequestsMatched |>
       FUN = cor,
       y = coRedistrictingOutcomes$RepublicanSeats[-1]
     ),
-    `Minority Advantage` = apply(
+    `Minority Share Advantage` = apply(
       X = coCongruenceMatrix[, -1],
       MARGIN = 1,
       FUN = cor,
-      y = coRedistrictingOutcomes$MinorityMajoritySeats[-1]
+      y = coRedistrictingOutcomes$MinoritySumOfSquares[-1]
     ),
     `Competition Advantage` = apply(
       X = coCongruenceMatrix[, -1],
       MARGIN = 1,
       FUN = cor,
       y = coRedistrictingOutcomes$MeanCompetitiveness[-1]
+    ),
+    `Compactness Advantage` = apply(
+      X = coCongruenceMatrix[, -1],
+      MARGIN = 1,
+      FUN = cor,
+      y = coRedistrictingOutcomes$MeanCompactness[-1]
     )
   )
 
