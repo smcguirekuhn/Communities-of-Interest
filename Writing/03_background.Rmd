@@ -16,11 +16,11 @@ This makes redistricting a powerful arena for the study of congruence more broad
 
 \qquad Measuring congruence with redistricting decisions, however, requires that we understand what most members of the public would request of their boundary-drawing institutions in the first place.
 This is no easy task.
-Public knowledge and opinions on redistricting, as a concept, are relatively sparse [@CooperEtAl2024; @McCarthy2022], with respondents often relying on partisan cues or judgements about the overall redistricting process.
+Public knowledge and opinions on redistricting, as a concept, are relatively sparse [@CooperEtAl2024; @McCarthy2022; @WinburnHendersonDowling2017], with respondents often relying on partisan cues or judgements about the overall redistricting process.
 Evaluating public opinion on redistricting is further complicated by low levels of geographic literacy across the country [@McFarlane2024], meaning that citizens are unlikely to have the expertise to properly judge an entire state's district map.
 True opinions on a map among the public are likely localized and related to the partisan or nonpartisan factors of the communities Americans call home.
 A citizen might not have a good sense of how to divide up an entire metro area into state house districts, but they can probably comment on whether their neighborhood, city, school district, and county should be kept whole, combined with other areas, or separated from other areas.
-Place based identities are a powerful force in the United States [@ElderLueders2025], implying that residents of a community have some perception of the social, cultural, economic, and geographic dynamics that separate "where they live" from everywhere else.
+Place-based political identities are a powerful force in the United States [@ElderLueders2025], implying that residents of a community have some perception of the social, cultural, economic, and geographic dynamics that separate "where they live" from everywhere else.
 It is under these conditions that a key redistricting criteria - the concept of "Communities of Interest" - can offer a critical advantage over other outcome heuristics in the translation of public opinion to geographic configurations that enacted maps can either be congruent or incongruent with.
 
 ## Communities of Interest in Legislative Redistricting
@@ -35,7 +35,7 @@ Furthermore, recent court decisions have diminished the prominence of the Voting
 \qquad Thus, a burgeoning community of scholars, recognizing the utility offered by communities of interest as well as their importance in district plan litigation, have articulated a variety of methods for COI measurement.
 Some scholars have used contextual and behavioral characteristics of smaller geographic units within states [@KruseGaoMayer2026; @GimpelHarbridgeYong2020; @Makse2012; @Syme2025; @RossiterWongDelamater2018; @SwansonBryan2024], clustering units into cohesive groups and comparing district maps to group boundaries.
 For example, Kruse, Gao, and Mayer [-@KruseGaoMayer2026] use Facebook friendship networks and mobile device visits between Census block groups to construct COIs, while Maske sorts communities based on issue area initiative votes in Ohio [@Makse2012].
-These observational approaches present defensible solutions based on well-distributed data across entire states, and their sophisticated methods have yielded actionable insights, but they nonetheless ascribe community membership at a distance from the public's participation in the redistricting process.
+These observational approaches present defensible solutions based on well-distributed data across entire states, and their sophisticated methods have yielded actionable insights, but they nonetheless ascribe community membership at a distance from the citizenry's participation in the redistricting process.
 
 \qquad Other scholars, therefore, have constructed COIs based on grassroots input from the public, including the deployment of public mapping tools that allow respondents to "draw" their communities of interest from a bird's eye view [@ChenEtAl2022; @ChambersEtAl2022].
 These drawn communities of interest can then be compiled and analyzed using a variety of computational techniques.
@@ -44,12 +44,12 @@ These studies provide a framework that boundary-drawing institutions can use to 
 They also provide a closer estimation of the kind of communication flows between constituents and legislators that are likely to occur during the redistricting process.
 
 \qquad The most widespread attempts at measuring communities of interest, however, have thankfully been made the states themselves, with boundary-drawing institutions launching widespread outreach programs in recent redistricting cycles [@MillerGrofman2018].
-Many institutions offer public hearings so that concerned citizens can deliver speeches and presentations to boundary drawers, and lengthy essay submissions or even complete district maps drawn using publicly available GIS software are common forms of participation.
-But the largest body of testimony collected in the most recent redistricting cycle came from state-run public web comment platforms, with submissions numbering in the hundreds or thousands for many states, especially those making use of an independent redistricting committee.
+Many institutions offer public hearings so that concerned citizens can deliver speeches and presentations to boundary drawers, and lengthy essay submissions or even complete district maps drawn using publicly available GIS software are common forms of modern participation.
+But the largest body of testimony collected in the most recent redistricting cycle came from state-run public web comment platforms, with submissions numbering in the hundreds or thousands for many states, especially those making use of an independent redistricting committee (IRC).
 Among these comments, communities of interest discussion often naturally takes center stage, assembling a rich mosaic of geographic configuration requests that span entire states.
 As such, these web comments provide the strongest link to date connecting politically engaged residents to the redistricting process, but questions remain regarding how well these comments represent the public and whether any requests are congruent with enacted maps.
 
-\qquad Not only are these recent testimony gathering efforts widespread, but they also reflect, as with many other issue areas, the data that legislators themselves collect to gather opinions from constituents and make subsequent decisions, making public web comments ideally situated for answering several questions about if and why congruence lags during the redistricting process.
+\qquad Not only are these recent testimony gathering efforts widespread, but they also reflect, as with many other issue areas, the data that legislators themselves collect to gather opinions from constituents and enact subsequent decisions, making public web comments ideally situated for answering several questions about if and why congruence lags during the redistricting process.
 Are public commenters independent testifiers resembling a cross section of their communities, or do they form unrepresentative, coordinated networks of advocacy across space and time?
 Are redistricting institutions responsive to requests of a certain nature or popularity?
 Across states, what types of redistricting institutions are the most responsive to community of interest testimony?
@@ -64,12 +64,12 @@ Specifically in Colorado during the 2021 to 2022 cycle, Gabriella Subia's explor
 These studies all align themselves with the broader literature on public comment during rulemaking, which has generally found that institutions are responsive to those who participate [EinsteinPalmerGlick2019; @Sahn2025; @Ingrams2023].
 However, some disagreement surrounds the prevalence of interest group or partisan actor injection among collected testimony, wherein studies of broader rulemaking dynamics indicate that the most well-funded and well-coordinated voices have the greatest influence [@YackeeYackee2006].
 
-\qquad While these studies provide critical groundwork for our own, new methodological tools allow us to study public comment at scale and describe the nature redistricting testimony in the aggregate, including the measurement of precise geographic congruence with unique requests shared across commenters.
+\qquad While these studies provide critical groundwork, new methodological tools allow us to study public comment at scale and describe the nature redistricting testimony in the aggregate, including the measurement of precise geographic congruence with unique requests shared across commenters.
 If this congruence is assumed to be poor between public opinion and redistricting outcomes, responsiveness to an unrepresentative commenter pool, particularly if certain commenters are more likely to be listened to than others, might serve as a key driver, among many, of this incongruence.
 Beyond the baseline traits that make some residents more likely than others to submit testimony, we seek to identify how the nature of institutional outreach and the efforts of organized interest might inspire bundles of comments containing similar requests from similar areas at similar times, either using templates [@Rambo2021] or encouraging commenters to express a request in their own words.
 We therefore attempt in this study to answer the following descriptive questions:
 
->Q1: What can we determine about the identities of public commenters during the process of collecting redistricting testimony, and how representative are these commenters of their stated communities?
+>Q1: What can we determine about the identities of public commenters during the process of collecting redistricting testimony, and how unrepresentative are these commenters of their stated communities?
 
 >Q2: What sorts of geographic configurations are public commenters requesting in the aggregate?
 
@@ -80,7 +80,7 @@ One one hand, popular requests - whether made popular through interest group adv
 Boundary drawers can defend their decisions against the threat of litigation or veto by claiming they're responsive to these sorts of requests, arguing that the most outspoken voices during the redistricting process are well informed about the appropriate redistricting decisions.
 On the other hand, a redistricting institution hoping to exact a partisan agenda might disregard requests that interfere with the agenda, a practice Butler and Dynes have reported across other issue areas in the legislative arena [-@ButlerDynes2016].
 These partisan actors might then gladly accept requests that increase the likelihood of their party gaining more seats in the next round of elections.
-However, with each state assigning map drawing, approval, and stalemate-breaking responsibilities to different officials, these agendas are likely to vary across states, and many states, especially those making use of an Independent Redistricting Commission, restrict the power of partisan actors over the process.
+However, with each state assigning map drawing, approval, and stalemate-breaking responsibilities to different officials, these agendas are likely to vary across states, and many states, especially those making use of an IRC, restrict the power of partisan actors over the process.
 Thankfully, McCartan and colleagues have built measures based on a Nash equilibrium process to assess the extent that partisan actors have leeway over the creation of final maps from state to state [-@McCartanEtAl2026].
 We therefore ask three additional questions about the correlates of congruence within and across states:
 
