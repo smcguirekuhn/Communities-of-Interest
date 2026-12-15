@@ -5,6 +5,10 @@
 .DS_Store
 .quarto
 .venv
+Data/Colorado/COCongruenceMatrix.rds
+Data/Colorado/COWebCommentCongruence.rds
+Data/Colorado/COPrecincts.rds
+Data/Colorado/QAPResults/
 Data/Georgia/CityNeighborhoods/
 Data/Georgia/ga_2024_gen_prec/
 Data/Pennsylvania/CityNeighborhoods/
