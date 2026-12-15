@@ -36,6 +36,7 @@ concentrationSimulationFigureFilename <- "ConcentrationSimulationFigure.png"
 strengthMetricsFigureFilename <- "StrengthMetricsFigure.png"
 networkBackboneStatisticsFilename <- "NetworkBackboneStatistics.rds"
 eigenValueFigureFilename <- "EigenValueFigure.png"
+qapResultsTableFilename <- "QAPResultsTable.rds"
 
 # import colorado web comment data ----
 coWebCommentData <- readRDS(file = file.path(dataPath, coWebCommentDataFilename))
@@ -589,6 +590,7 @@ networkBackboneStatistics |> saveRDS(file = file.path(tablesPath, networkBackbon
 
 # create maps of endorsement matrix eigenvectors ----
 
+## create combined endorsement matrix ----
 combinedMatrix <- keptWholeMatrix + groupedMatrix - separatedMatrix
 
 ## construct combined precinct graph ----
@@ -816,7 +818,7 @@ eigenValueFigure <- (firstEigenValueFigure + secondEigenValueFigure)/
     )
   )
 
-## save strength metrics figure ----
+## save eigen value figure ----
 ggplot2::ggsave(
   filename = file.path(figurePath, eigenValueFigureFilename),
   plot = eigenValueFigure,
@@ -825,6 +827,48 @@ ggplot2::ggsave(
   units = "in", 
   dpi = 600
 )
+
+
+# qap regression of precinct to precinct net endorsement weights ----
+
+## compile qap results (gathered from 09b script output on hpc cluster) ----
+qapResults <- purrr::map(
+  .x = list.files(
+    path = file.path(dataPath, "/QAPResults/"),
+    pattern = "^COQAPChunk.*\\.rds$",
+    full.names = TRUE
+  ),
+  .f = base::readRDS
+)
+
+## assess whether permuted draws exceed observed test statistic ----
+qapPValues <- sweep(
+  x = abs(qapResults |> purrr::map(.f = "PermutedStatistics") |> purrr::reduce(.f = rbind)),
+  MARGIN = 2,
+  STATS = abs(x = qapResults[[1]]$TStatistic),
+  FUN = ">="
+)
+
+## define long-form term names ----
+qapTermNames <- c(
+  "intercept" = "Intercept",
+  "DistanceMatrix" = "Precinct Distance (km)",
+  "CountyMatrix" = "Same County",
+  "PercentWhiteMatrix" = "Percent White",
+  "RepublicanVoteShareMatrix" = "Republican Vote Share",
+  "PopulationDensityMatrix" = "Population Density"
+)
+
+## save qap results table ----
+tibble::tibble(
+  Term = qapResults[[1]]$Terms,
+  Estimate = qapResults[[1]]$Estimate,
+  `Naive SE` = qapResults[[1]]$Estimate/qapResults[[1]]$TStatistic,
+  `T-Statistic` = qapResults[[1]]$TStatistic,
+  `QAP P-Value` = colMeans(x = qapPValues)
+) |>
+  dplyr::mutate(Term = dplyr::recode(Term, !!!qapTermNames)) |>
+  saveRDS(file = file.path(tablesPath, qapResultsTableFilename))
 
 
 # additional clustering and network analysis considerations ----
