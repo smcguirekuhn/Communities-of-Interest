@@ -1,0 +1,34 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
+
+\qquad Redistricting provides a unique and informative arena for the study of congruence, with widespread public testimony available on the "communities of interest" that active participants in the democratic process prefer.
+From a measurement standpoint, mapping these COIs in terms of the voting precincts that commenters want kept together, grouped, or separated allows us to directly evaluate congruence between collective testimony opinion and the precinct-to-district assignments of an enacted plan.
+If redistricting institutions are responsive to the requests made in any of these comments, then we can evaluate who wins and who loses among the participants of the public comment process, providing insights as to the ways incongruence with mass opinion arises in redistricting and other issue areas.
+
+\qquad Colorado's extensive collection of detailed public web comments provides grounds for an in-depth case study of within-state variation in public commenter distribution, the dynamics of the requests they make, and the congruence between those individual requests and the maps enacted by the state's Independent Redistricting Commission.
+We first find that the distribution of commenter identities is unrepresentative of both the spatial distribution of Colorado residents and the racial distribution of communities, in this case ZCTAs, that commenters write from.
+As suggested by our spatial modeling approaches, comment density by ZCTA is also driven in-part by the presence of redistricting hearings across the state.
+We combine this finding with the results of permutation tests measuring how concentrated commenters are for popular requests across comment period weeks and ZCTAs, which indicate that identical requests are made by more clustered groups of commenters than we would expect to see by random chance.
+Taken together, Colorado's public testimony would seem subject to the influences of institutional outreach, organized interest mobilization, and compositional differences between comment writers and the public at large.
+
+\qquad We then turn to the comment requests themselves using an extensive LLM-annotation pipeline that we developed iteratively and validated against a ground truth set of hand-annotated comments.
+This pipeline was designed to extract highly constrained structured data responses, including (1) whether each comment mentioned specific configurations of geographic locations in a community of interest, (2) the unique locations mentioned in these comments, and (3) the relationships between these locations - whether "kept whole", "grouped", or "separated" - that each commenter endorses.
+A sizable majority of locations and requests were then matched to genuine voting precincts, allowing for the analysis of aggregate redistricting and COI opinion among Colorado's testimony as well as the measurement of request-level congruence.
+
+\qquad Conceptualizing this aggregate opinion as a set of precinct-to-precinct co-occurrence matrices, with edge weights representing the number of comments endorsing the precinct pair in each request type, we find that certain areas of Colorado, like the Western Slope (a vernacular region), are often viewed as insular, distinctive COIs on their own, while many areas of the state's urban Front Range are noted more for their similarity to other COIs.
+Network regression modeling of the combined matrix of precinct pair net endorsements reveals that similar partisan vote shares and county co-membership are the most prominent predictors of tie popularity, illustrating the dominance of political subdivisions and partisanship as lenses through which redistricting opinion is viewed.
+Overall, Colorado's commenters often advocate for a representational landscape that distinguishes urban from rural and places the Front Range - especially its focal cities like Denver, Boulder, and Fort Collins, apart from the counties that lie to the east and west.
+
+\qquad But which requests are best respected in the final maps that Colorado's IRC decided upon, and how well did the IRC perform relative to expectations?
+By estimating probabilities that residents included in kept whole and grouped requests share a district assignment, and that residents included in separated requests are placed in different districts, we introduce a population-weighted congruence measure that we benchmark against 5000 simulated and nonpartisan district plans for Colorado.
+Linear and fractional logit models are fit regressing congruence on simulation benchmarks and the heuristics of simulated plans that best respect each request.
+Congruence with the IRC's final map lags significantly when averaged across all 10,000+ precinct-matched requests and compared to simulated values, but we find that individual congruence values are the highest for requests that confer a district competitiveness advantage or a minority population share advantage.
+These findings suggest that while Colorado's IRC is largely agnostic to a majority of requests regardless of their popularity among public commenters, statewide agendas like the advancement of minority representation and district competition produce natural winners among those who share the same goals via community of interest preservation.
+
+\qquad A cross-state analysis of congruence, as well as its relationship with the partisan leeway conferred by different institutional responsibilities over redistricting, is forthcoming, as is the extension of our congruence pipeline to state senate and state house districts and the progression of proposed plans during the public comment process.
+The latter can help us make stronger causal arguments as to the influence that comments had on the IRC rather than simply making claims about the alignment between certain requests and final maps.
+We also plan on refining our assessment of error associated with the LLM annotation pipeline in order to ensure a high standard of collected data validity.
+Lastly, since it's unclear how the requests of the broader public are represented, additional COI data collection from randomly selected members of the public may help determine the extent that testimony requests and IRC decisions diverge from mass opinion.
