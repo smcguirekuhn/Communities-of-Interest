@@ -147,30 +147,22 @@ linearModel <- stats::lm(
   formula = `Raw Congruence` ~
     `Nonpartisan Congruence` +
     `Republican Advantage` +
-    `Minority Advantage` +
+    `Minority Share Advantage` +
     `Competition Advantage` +
+    `Compactness Advantage` +
     `Logged Commenter Count` +
     `Logged Population`,
   data = coWebCommentCongruence
 )
-
-stats::lm(
-  formula = `Logged Commenter Count` ~
-    `Nonpartisan Congruence` +
-    `Republican Advantage` +
-    `Minority Advantage` +
-    `Competition Advantage` +
-    `Logged Population`,
-  data = coWebCommentCongruence
-) |> summary()
 
 ## fit fractional logit model on request level raw congruence ----
 fractionalLogitModel <- stats::glm(
   formula = `Raw Congruence` ~
     `Nonpartisan Congruence` +
     `Republican Advantage` +
-    `Minority Advantage` +
+    `Minority Share Advantage` +
     `Competition Advantage` +
+    `Compactness Advantage` +
     `Logged Commenter Count` +
     `Logged Population`,
   data = coWebCommentCongruence,
