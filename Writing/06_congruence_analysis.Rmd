@@ -4,10 +4,19 @@ output:
   html_document: default
 ---
 
+```{r congruence-analysis-setup}
+
+# assign table paths ----
+tablesPath <- "../Tables/Colorado"
+congruenceModelTableFilename <- "CongruenceModelTable.rds"
+
+```
+
 ## Calculating Request Congruence
 
-\qquad The pairwise nature of Colorado's location requests necessitates a congruence measurement approach that differs from existing methods based on the splitting of individual "COI" polygons [@ChenEtAl2022].
-These methods reflect splitting of "kept whole" requests, but commenters making grouped and separated requests are asking for a district configuration that spans multiple polygons.
+\qquad We now ask whether the enacted district boundaries in Colorado for 2022 and beyond are congruent with requests among the body of collected public testimony.
+The pairwise nature of Colorado's location requests necessitates a congruence measurement approach that differs from existing methods based on the splitting of individual "COI" polygons [@ChenEtAl2022].
+These methods reflect an analysis of "kept whole" and possibly "grouped" requests, but commenters making separated requests are asking for a district configuration that spans multiple polygons.
 We therefore model congruence as a probability that two, randomly-selected residents of the requested location or locations either share a district (for kept whole and grouped requests) or are placed in separate districts (for separated requests).
 Draws for grouped requests are made from the combined precincts of the location pair.
 This approach has the effect of weighting congruence not by area, but by population.
@@ -36,7 +45,25 @@ knitr::include_graphics(path = "../Figures/Colorado/AggregateCongruenceFigure.pn
 
 ## Modeling Congruence Across Requests
 
-\qquad Perhaps the IRC was aware of the unrepresentative nature of public commenters and made judgements about which requests best reflect the needs 
+\qquad Perhaps the IRC was aware of the unrepresentative nature of public commenters and made judgements about which requests best reflect the needs of the state's full population.
+Perhaps broader political agendas, like the creation of competitive districts, the preservation of minority representation, or the drawing of more compact district shapes, colored the decisions about which requests the IRC took more seriously than others.
+To model these possibilities, we leverage Colorado's 5000 redistricting simulations to estimate the correlation between a request's congruence values and several district plan heuristics as they vary across nonpartisan draws.
+These variables thus measure how moving from complete incongruence to complete congruence for a given request nudges a plan towards higher or lower outcome values among the simulations.
+
+\qquad We evaluate correlations with a continuous measure of a plan's Republican seat count as described by Kenny and colleagues [-@KennyEtAl2023] as well as with the sum of squared nonwhite voting age population (VAP) shares for a plan to measure statewide minority population influence.
+We also include correlations with mean district competitiveness as measured by the Talismanic index proposed by Tam Cho and Liu [-@TamChoLiu2016] and with mean Polsby-Popper compactness scores.
+With the possibility that requests about larger populations are less likely to be taken seriously by the IRC, we include logged population involved in the request as a predictor, and we also measure the association between congruence and the logged count of commenters making the request.
+Lastly, due to the aforementioned implicit likelihood of request congruence, as well as the idea that similar, overlapping requests likely have similar congruence values, we include the mean nonpartisan congruence by request among simulated plans as a control variable.
+
+\qquad Table \@ref(tab:qap-results-table) shows the results of a linear probability model and a fractal logit model of request level congruence.
+Unsurprisingly, in both models, a request's implicit, nonpartisan congruence is the strongest predictor of whether the IRC followed suit.
+However, the IRC also seems to have favored requests that exact a minority voting share advantage as well as requests that exact a district competitiveness advantage.
+In both models, the associations between congruence and these advantage variables were statistically significant and substantively meaningful, with each predicting over a 3-fold increase in the log odds of complete congruence when moving from an uncorrelated relationship to a fully and positively correlated relationship.
+These findings are consistent with Gabriella Subia's qualitative evaluation of Colorado's IRC as it created the state's competitive, minority-influenced 8th congressional district [@Subia2024].
+
+\qquad While associations with Republican seat advantage and compactness advantage were statistically significant and signed in the negative direction, their substantive coefficient values were much smaller, suggesting that Colorado's IRC may have dismissed some more Republican-aligned requests or requests that yielded more compact districts, but that this pattern had a minimal overall impact.
+More concerning from a normative standpoint is the lack of association between commenter counts and congruence, with the IRC seemingly disregarding the frequency of a request when drawing its final maps.
+Finally, unlike the findings of Miller and Grofman in their sample of redistricting comments [@MillerGrofman2018], we do not find that requests concerning smaller populations were more likely to be respected after controlling for the implicit likelihood of congruence that may indeed be higher for such requests.
 
 \begingroup
 \renewcommand{\arraystretch}{0.5}
@@ -44,15 +71,14 @@ knitr::include_graphics(path = "../Figures/Colorado/AggregateCongruenceFigure.pn
 ```{r congruence-model-table}
 
 # import congruence model table ----
-tablePath <- "../Tables/Colorado"
-congruenceModelTableFilename <- "CongruenceModelTable.rds"
-readRDS(file = file.path(tablePath, congruenceModelTableFilename)) |>
+readRDS(file = file.path(tablesPath, congruenceModelTableFilename)) |>
   kableExtra::kbl(
     digits = 3,
     booktabs = TRUE,
     linesep = "",
     caption = "Linear and fractional logit models of raw congruence at the request level"
   ) |>
+  kableExtra::row_spec(row = 0, bold = TRUE) |>
   kableExtra::kable_styling(
     latex_options = c("HOLD_position", "scale_down"),
     font_size = 10

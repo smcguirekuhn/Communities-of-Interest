@@ -1,5 +1,5 @@
 
-# Script 09: Analyze Request Networks for Colorado Web Comments
+# Script 09a: Analyze Request Networks for Colorado Web Comments
 
 # reset global environment ----
 rm(list = ls())
@@ -90,6 +90,7 @@ coWebCommenterInfo <- coWebCommenterInfo |>
 
 ## simulate concentration of commenter traits compared to concentration of observed traits ----
 nDraws <- 1001
+set.seed(seed = 1998)
 concentrationSimulations <- purrr::map_dfr(
   .progress = "Simulating Concentration Metrics",
   .x = 1:nDraws,
@@ -171,8 +172,8 @@ weekConcentrationFigure <- concentrationSimulationPValues |>
   ) +
   ggplot2::geom_vline(xintercept = 0.05, linetype = "dashed", color = "#FF0000") +
   ggplot2::labs(
-    x = "P(Observed Concentration < Expected Concentration)",
-    y = "Commenter Quintile Range",
+    x = "P(Observed Concentration >= Expected Concentrations)",
+    y = "Commenter Quartile Range",
     title = "Commenter Concentration by Week"
   ) +
   ggplot2::theme_minimal() +
@@ -199,7 +200,7 @@ zctaConcentrationFigure <- concentrationSimulationPValues |>
   ) +
   ggplot2::geom_vline(xintercept = 0.05, linetype = "dashed", color = "#FF0000") +
   ggplot2::labs(
-    x = "P(Observed Concentration < Expected Concentration)",
+    x = "P(Observed Concentration >= Expected Concentrations)",
     y = "Commenter Quintile Range",
     title = "Commenter Concentration by ZCTA"
   ) +

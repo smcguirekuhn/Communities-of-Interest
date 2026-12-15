@@ -194,6 +194,7 @@ In these cases, regression coefficient tests compare against a null hypothesis t
 
 Table \@ref(tab:contextual-removal-validation) explores the efficacy of the relevance field prompting.
 Removing contextual locations offered statistically significant increases to precision while only slightly diminishing recall, so this field was deemed useful for the purposes of consolidating downstream location request options.
+However, rather than removing these locations from request extraction, downstream prompting was structured to provide additional checks for contextual mentions so as to maintain higher potential recall values.
 
 ```{r contextual-removal-validation}
 
