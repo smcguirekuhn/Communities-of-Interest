@@ -36,6 +36,7 @@ concentrationSimulationFigureFilename <- "ConcentrationSimulationFigure.png"
 strengthMetricsFigureFilename <- "StrengthMetricsFigure.png"
 networkBackboneStatisticsFilename <- "NetworkBackboneStatistics.rds"
 eigenValueFigureFilename <- "EigenValueFigure.png"
+kMeansClusteringFigureFilename <- "KMeansClusteringFigure.png"
 qapResultsTableFilename <- "QAPResultsTable.rds"
 
 # import colorado web comment data ----
@@ -568,7 +569,10 @@ networkBackboneStatistics <- purrr::map_dfr(
   .f = \(networkType, precinctMetric) {
     dplyr::tibble(
       `Network Type` = snakecase::to_title_case(networkType),
-      `Edge Density` = igraph::edge_density(get(paste0(networkType, "Backbone"))),
+      `Original ` = igraph::edge_density(get(paste0(networkType, "Graph"))),
+      `Backbone ` = igraph::edge_density(get(paste0(networkType, "Backbone"))),
+      `Original` = igraph::transitivity(get(paste0(networkType, "Graph"))),
+      `Backbone` = igraph::transitivity(get(paste0(networkType, "Backbone"))),
       `Percent White` = getContinuousAssortativity(
         precinctNetwork = get(paste0(networkType, "BackboneMatrix")),
         precinctValues = coPrecincts$PercentWhite
@@ -580,7 +584,8 @@ networkBackboneStatistics <- purrr::map_dfr(
       `Population Density` = getContinuousAssortativity(
         precinctNetwork = get(paste0(networkType, "BackboneMatrix")),
         precinctValues = coPrecincts$PopulationDensity
-      )
+      ),
+      .name_repair = "minimal"
     )
   }
 )
@@ -594,22 +599,7 @@ networkBackboneStatistics |> saveRDS(file = file.path(tablesPath, networkBackbon
 ## create combined endorsement matrix ----
 combinedMatrix <- keptWholeMatrix + groupedMatrix - separatedMatrix
 
-## construct combined precinct graph ----
-combinedGraph <- igraph::graph_from_adjacency_matrix(
-  adjmatrix = combinedMatrix,
-  mode = "undirected",
-  weighted = TRUE
-)
-
-## deconstruct weights into signs and magnitudes for combined graph ----
-igraph::E(combinedGraph)$sign <- ifelse(test = igraph::E(combinedGraph)$weight > 0, yes = 1, no = -1)
-igraph::E(combinedGraph)$weight <- abs(igraph::E(combinedGraph)$weight)
-
-## construct a normalized and signed laplacian from the weighted precinct graph ----
-laplacianMatrix <- combinedGraph |> signnet::laplacian_matrix_signed(norm = TRUE, sparse = TRUE)
-
-## extract 8 smallest eigenvectors from laplacian matrix and normalize ----
-eigenVectors <- laplacianMatrix |> RSpectra::eigs_sym(k = 8, which = "SM")
+## extract 4 largest eigenvectors from laplacian matrix and normalize ----
 eigenVectors <- combinedMatrix |> RSpectra::eigs(k = 4)
 normalizedEigenVectors <- eigenVectors$vectors/sqrt(rowSums(eigenVectors$vectors^2) + 1e-12)
 
@@ -830,6 +820,83 @@ ggplot2::ggsave(
 )
 
 
+# k-means clustering on leading eigenvectors ----
+
+## conduct k-means clustering ----
+set.seed(seed = 1998)
+kMeansClusters <- stats::kmeans(normalizedEigenVectors, centers = 4)
+keptWholeModularity <- igraph::modularity(x = keptWholeGraph, membership = kMeansClusters$cluster)
+groupedModularity <- igraph::modularity(x = groupedGraph, membership = kMeansClusters$cluster)
+separatedModularity <- igraph::modularity(x = separatedGraph, membership = kMeansClusters$cluster)
+
+## create k-means clustering figure ----
+kMeansClusteringFigure <- coPrecincts |>
+  dplyr::mutate(KMeansCluster = kMeansClusters$cluster) |>
+  dplyr::group_by(KMeansCluster) |>
+  dplyr::summarise(RepublicanVoteShare = sum(Population*RepublicanVoteShare)/sum(Population)) |>
+  ggplot2::ggplot() +
+  ggplot2::geom_sf(
+    mapping = ggplot2::aes(fill = RepublicanVoteShare),
+    color = "#000000",
+    alpha = 0.7
+  ) +
+  ggplot2::geom_sf(data = coCities, color = "#000000", shape = 15) +
+  ggplot2::geom_sf_text(
+    data = coCities,
+    mapping = ggplot2::aes(label = City),
+    color = "#000000",
+    size = 2.5,
+    hjust = -0.1,
+    vjust = 0,
+    nudge_x = 2
+  ) +
+  ggplot2::scale_fill_gradient2(
+    low = "#132B43",
+    mid = "#EEEEEE",
+    high = "#8B2F5C",
+    midpoint = 0.5
+  ) +
+  ggplot2::labs(
+    title = "K-Means Clustering of Leading Eigenvectors",
+    subtitle = paste(
+      "Kept Whole Modularity:", round(keptWholeModularity, digits = 3), "|",
+      "Grouped Modularity:", round(groupedModularity, digits = 3), "|",
+      "Separated Modularity:", round(separatedModularity, digits = 3)
+    ),
+    fill = "Republican Vote Share (2020 Presidential Election)"
+  ) +
+  ggplot2::theme_void() +
+  ggplot2::theme(
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.title = ggplot2::element_text(hjust = 0.5),
+    legend.title.position = "top",
+    legend.justification = "center",
+    legend.key.width = ggplot2::unit(1, "null"),
+    legend.margin = ggplot2::margin(l = 0.05, r = 0.05, unit = "npc"),
+    plot.title = ggplot2::element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 14
+    ),
+    plot.subtitle = ggplot2::element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 12
+    )
+  )
+
+## save k-means clustering figure ----
+ggplot2::ggsave(
+  filename = file.path(figurePath, kMeansClusteringFigureFilename),
+  plot = kMeansClusteringFigure,
+  width = 8, 
+  height = 7, 
+  units = "in", 
+  dpi = 600
+)
+
+
 # qap regression of precinct to precinct net endorsement weights ----
 
 ## compile qap results (gathered from 09b script output on hpc cluster) ----
@@ -870,114 +937,3 @@ tibble::tibble(
 ) |>
   dplyr::mutate(Term = dplyr::recode(Term, !!!qapTermNames)) |>
   saveRDS(file = file.path(tablesPath, qapResultsTableFilename))
-
-
-# additional clustering and network analysis considerations ----
-
-## assign skater clusters from normalized eigenvectors ----
-skaterClusters <- rgeoda::skater(
-  k = 35,
-  w = coPrecincts |> rgeoda::queen_weights(),
-  df = as.data.frame(normalizedEigenVectors),
-  bound_variable = rep(1, nrow(coPrecincts)),
-  min_bound = 50
-)
-
-## gather precinct shapefile into clusters ----
-coPrecinctClusters <- coPrecincts |>
-  dplyr::mutate(Cluster = skaterClusters$Clusters) |>
-  dplyr::group_by(Cluster) |>
-  summarise(`2020 Vote Share` = sum(Population*RepublicanVoteShare)/sum(Population))
-
-## initialize map object ----
-coRedistMap <- redist::redist_map(
-  coPrecincts,
-  ndists = 8,
-  total_pop = Population,
-  pop_tol = 0.05
-)
-
-eigenSumOfSquares <- function(plan, distr) {
-  idx <- which(plan == distr)
-  if (length(idx) <= 1) return(0)
-  return(sum(scale(x = normalizedEigenVectors[idx, , drop = FALSE], scale = FALSE)^2))
-}
-
-constr <- coRedistMap |>
-  redist::redist_constr() |>
-  redist::add_constr_custom(strength = 1.0, fn = eigenSumOfSquares)
-
-plans <- redist::redist_smc(
-  map = coRedistMap,
-  nsims = 10,
-  constraints = constr,
-  compactness = 0
-)
-
-redist::redist.plot.plans(
-  plans = plans, 
-  draws = "2", 
-  shp = coPrecincts
-)
-
-
-# create location network ----
-coLocationNetwork <- coPairwiseRequests |>
-  dplyr::group_by(from, to, request) |>
-  dplyr::summarise(weight = dplyr::n()) |>
-  igraph::graph_from_data_frame(directed = FALSE) |>
-  tidygraph::as_tbl_graph()
-
-# visualize location network ----
-coLocationNetwork |>
-  ggraph::ggraph(layout = "fr") +
-  ggraph::geom_edge_link(
-    mapping = ggplot2::aes(
-      color = factor(request),
-      linewidth = weight,
-      linetype = factor(request)
-    ),
-    alpha = 0.2
-  ) +
-  ggraph::geom_node_point(color = "#AAAAAA", alpha = 0.3) +
-  ggraph::geom_node_text(mapping = ggplot2::aes(label = name), size = 2) +
-  ggraph::scale_edge_color_manual(
-    values = c(
-      "\ngrouped with\n" = "#3B5973",
-      "\nseparated from\n" = "#D7836C"
-    )
-  ) +
-  ggplot2::guides(edge_linetype = "none") +
-  ggplot2::labs(
-    title = "Ground Truth Location Network for Colorado",
-    edge_colour = "Request",
-    edge_width = "Commenters"
-  ) +
-  ggraph::theme_graph()
-
-# create commenter and location bipartite network ----
-coBipartiteNetwork <- coPairwiseEdges |> igraph::graph_from_data_frame(directed = FALSE)
-igraph::V(coBipartiteNetwork)$type <- igraph::V(coBipartiteNetwork)$name %in% coPairwiseRequests[["commentID"]]
-
-# visualize bipartite network ----
-coBipartiteNetwork |>
-  tidygraph::as_tbl_graph() |>
-  tidygraph::activate(nodes) |>
-  dplyr::mutate(Mode = dplyr::case_when(type ~ "Commenter", .default = "Request")) |>
-  ggraph::ggraph(layout = "fr") +
-  ggraph::geom_edge_link(alpha = 0.1) +
-  ggraph::geom_node_point(mapping = ggplot2::aes(color = Mode, size = Mode), alpha = 0.5) +
-  ggplot2::scale_color_manual(values = c("Commenter" = "#3B5973", "Request" = "#D7836C")) +
-  ggplot2::scale_size_manual(values = c("Commenter" = 5, "Request" = 2)) +
-  ggplot2::labs(title = "Ground Truth Bipartite Network for Colorado") +
-  ggraph::theme_graph()
-
-coNetworkNeighbors <- coBipartiteNetwork |>
-  tidygraph::as_tbl_graph() |>
-  tidygraph::activate(nodes) |>
-  dplyr::mutate(
-    Neighbors = tidygraph::local_members(mindist = 1),
-    NeighborCount = tidygraph::local_size(mindist = 1)
-  ) |>
-  dplyr::filter(!type) |>
-  tibble::as_tibble()
