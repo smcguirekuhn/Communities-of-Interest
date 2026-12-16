@@ -151,7 +151,8 @@ knitr::include_graphics(path = "../Figures/Colorado/StrengthMetricsFigure.png")
 
 \qquad These entirely dense networks, however, are less informative beyond edge weights, but network backbones can be extracted using the `backbone` package in R in order to identify edges that, based on their weights, are outliers across the complete set of network edges [@backbone].
 These backbones thus yield binary edges that rise above and beyond background levels of precinct co-occurrence across the full comment corpus.
-In addition to reporting edge density from the resulting backbones, table \@ref(tab:network-backbone-statistics) shows assortativity values for each network along three key precinct-level variables: the percentage of white residents, Republican vote share, and population density.
+The primary results tables from the original `backbone` package publication were successfully replicated, and they are available upon request.
+In addition to reporting edge density and transitivity before and after applying the network backbones, table \@ref(tab:network-backbone-statistics) shows assortativity values for each network along three key precinct-level variables: the percentage of white residents, Republican vote share (in the 2020 Presidential election), and population density.
 These assortativity statistics measure the extent that the most significant and popular ties form among nodes with similar characteristics.
 Across all three variables, assortativity follows the expected patterns.
 For kept whole requests, which link precincts to their relatively similar neighbors, assortativity is the highest, while separated requests often correspond to ties between dissimilar precincts.
@@ -167,9 +168,13 @@ readRDS(file = file.path(tablesPath, networkBackboneStatisticsFilename)) |>
   kableExtra::kbl(
     digits = 3,
     booktabs = TRUE,
-    caption = "Network backbone statistics for networks corresponding to each request type"
+    caption = paste0(
+      "Network backbone statistics for networks corresponding to each request type.",
+      "Primary results tables of the original backbone package publication were ",
+      "Successfully replicated and are available upon request."
+    )
   ) |>
-  kableExtra::add_header_above(c(" " = 2, "Assortativity" = 3)) |>
+  kableExtra::add_header_above(c(" " = 1, "Density" = 2, "Transitivity" = 2, "Assortativity" = 3)) |>
   kableExtra::row_spec(row = 0, bold = TRUE) |>
   kableExtra::kable_styling(
     latex_options = c("HOLD_position", "scale_down"),
@@ -231,5 +236,18 @@ Other clusters of embedding similarity emerge across Boulder County, many of the
 
 # display eigen value figure ----
 knitr::include_graphics(path = "../Figures/Colorado/EigenValueFigure.png")
+
+```
+
+\qquad A simple K-means clustering with 4 centers on these leading eigenvectors for the net endorsement matrix is shown in figure \@ref(fig:k-means-clustering-figure) along with the weighted modularity yielded by these cluster assignments for each request-specific network.
+These modularity values indicate the proportion of precinct ties within clusters compared to expected counts.
+Perhaps unsurprisingly, this community detection approach performs best at identifying the tight-knit cliques conferred by kept whole requests, and modularity among grouped requests is positive but significantly lower.
+The K-means clusters yield a negative modularity on the separated network, a somewhat encouraging result for the method's performance demonstrating that separation endorsements are at least moderately well-maintained in the combined network.
+In the aggregate, these clusters show that Colorado's commenters prefer sharp separations between the most liberal areas of the state and Republican leaning rural or exurban areas beyond Denver and the Front Range.
+
+```{r k-means-clustering-figure, echo=FALSE, fig.cap="K-Means clusters on the 4 largest eigenvectors of the combined net endorsement matrix with 4 centers, colored by their combined Republican vote share in the 2020 presidential election", fig.align="center", out.width="80%"}
+
+# display k-means clustering figure ----
+knitr::include_graphics(path = "../Figures/Colorado/KMeansClusteringFigure.png")
 
 ```
